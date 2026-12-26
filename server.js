@@ -715,6 +715,7 @@ if (process.env.AGENT_CHECK !== 'off') {
 }
 const publications = createPublicationServer({ dir: SITES_DIR, users: store.users, bill, wmOn: () => loadSettings().watermark !== false });
 const cloudSites = require('./cloud-sites').createCloudSites({ dir: SITES_DIR, cloud, store });
+const ide = require('./ide').createIde({ cloud, cloudPreview, json, currentUser, quotaMB: cloudQuotaMB, planOf: (u) => bill.planOf(u), accountGuard, languageHeaders, publicUser, monitor }); // /ide — среда разработки
 // публикация папки из облачного компьютера — те же лимиты, что у публикации из чата
 async function cloudPublish(u, ip, src, signal) {
   if (PUBLISH_OFF) throw Object.assign(new Error('Публикация отключена'), { status: 403 });
@@ -1472,6 +1473,7 @@ async function handleApi(req, res, url) {
   }
 
   // ---- облачный компьютер: терминал и файлы (модель работает с ним через /api/chat) ----
+  if (p.startsWith('/api/ide/')) return ide.handle(req, res, url, p, m);
   if (p.startsWith('/api/cloud/')) {
     const u = currentUser(req); if (!u) return json(res, 401, { error: 'Войдите в аккаунт' });
     const plan = bill.planOf(u), quota = cloudQuotaMB(u);
@@ -2779,6 +2781,7 @@ const httpServer = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Disposition': 'inline' });
     return res.end(devApi.script(url.pathname.endsWith('.sh') ? 'sh' : 'ps1', req));
   }
+  if (/^\/ide\/?$/.test(url.pathname)) return ide.page(req, res);
   if (/^\/developers(?:\.html|\/)?$/.test(url.pathname)) {
     const developer = currentUser(req);
     if (!developer) { res.writeHead(302, { Location: '/login', 'Cache-Control': 'no-store' }); return res.end(); }
@@ -2905,7 +2908,7 @@ if (/^\/chat\/?$/.test(url.pathname) || /^\/login\/?$/.test(url.pathname)) {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     // файлы с ?v= неизменны (версия меняется при правке) — кеш на год; остальное — ETag: повторно не качается, если не изменилось
     const ext = path.extname(f), etag = 'W/"' + data.length.toString(36) + '-' + crypto.createHash('sha1').update(data).digest('base64url').slice(0, 16) + '"';
-    const imm = /[?&]v=/.test(url.search) && ext !== '.html';
+    const imm = (/[?&]v=/.test(url.search) || /^\/ide\/[\w-]+-[A-Z0-9]{8}\.js$/.test(url.pathname)) && ext !== '.html'; // у частей IDE версия — в имени файла
     if (!imm && req.headers['if-none-match'] === etag) { res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache' }); return res.end(); }
     res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': imm ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: etag }); res.end(data);
   });
@@ -2968,6 +2971,7 @@ for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => {
   try { bill.flush(); } catch {}
   try { store.tasks.shutdown(); } catch(e){monitor.error('task.shutdown',e);}
   try { animation.shutdown(); } catch {}
+  ide.shutdown();
   try { await browserSessions.closeAll(); } catch {}
   try { await browser.close(); } catch {}
   process.exit(0);

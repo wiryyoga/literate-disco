@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Premier IDE</title>
+<link rel="icon" type="image/svg+xml" href="/icon-p-amber.svg">
+<meta name="theme-color" content="#F1ECE3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0A08" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="/fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/core/core-tokens.css?v=2">
+<link rel="stylesheet" href="/ide/app.css?v=__V__">
+<!--ME-->
+<script type="module" src="/ide/app.js?v=__V__"></script>
+</head>
+<body>
+<div id="banner" role="status" hidden></div>
+<div id="main">
+  <nav id="rail">
+    <a class="ib" href="/chat" data-title="chat" data-i="back"></a>
+    <button type="button" class="ib" id="goFiles" data-title="files" data-i="file"></button>
+    <button type="button" class="ib" id="goSearch" data-title="search" data-i="search"></button>
+    <span class="gap"></span>
+    <button type="button" class="ib" id="goTerm" data-title="terminal" data-i="terminal"></button>
+    <button type="button" class="ib" id="goPreview" data-title="preview" data-i="play"></button>
+    <button type="button" class="ib" id="goAi" data-title="ai" data-i="spark"></button>
+  </nav>
+  <aside id="left">
+    <section id="files">
+      <header><h2 data-t="files"></h2><div id="filesBar" class="bar"></div></header>
+      <div id="tree" role="tree" tabindex="0" data-title="files"></div>
+      <p id="treeEmpty" class="dim pad" data-t="emptyTree" hidden></p>
+      <input id="uploadInput" type="file" multiple hidden>
+    </section>
+    <section id="search" hidden>
+      <header><h2 data-t="search"></h2></header>
+      <div class="pad">
+        <input id="searchInput" class="inp" type="search" data-hint="searchFor" data-title="searchFor" autocomplete="off" spellcheck="false">
+        <div class="opts">
+          <button type="button" id="optCase" class="opt" aria-pressed="false" data-title="matchCase">Aa</button>
+          <button type="button" id="optWord" class="opt" aria-pressed="false" data-title="wholeWord">ab|</button>
+          <button type="button" id="optRe" class="opt" aria-pressed="false" data-title="regex">.*</button>
+        </div>
+        <div id="searchScope" class="dim" hidden></div>
+        <p id="searchNote" class="dim" role="status"></p>
+      </div>
+      <div id="results"></div>
+    </section>
+  </aside>
+  <div id="splitLeft" class="split" role="separator" aria-orientation="vertical" tabindex="0"></div>
+  <main id="center">
+    <div id="work">
+      <div id="tabs" role="tablist"></div>
+      <div id="conflict" role="alert" hidden></div>
+      <div id="editor" hidden></div>
+      <div id="viewer">
+        <div id="welcome">
+          <h1 data-t="welcome"></h1>
+          <dl>
+            <dt><kbd>Ctrl</kbd> <kbd>P</kbd></dt><dd data-t="quickHint"></dd>
+            <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd></dt><dd data-t="findHint"></dd>
+            <dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd data-t="saveHint"></dd>
+            <dt><kbd>Ctrl</kbd> <kbd>`</kbd></dt><dd data-t="termHint"></dd>
+          </dl>
+        </div>
+      </div>
+      <footer><span id="state" role="status"></span><span class="gap"></span><span id="pos"></span><span id="lang"></span></footer>
+    </div>
+    <div id="bottom" hidden>
+      <div id="splitBottom" class="split h" role="separator" aria-orientation="horizontal" tabindex="0"></div>
+      <header><div id="termTabs" role="tablist"></div><div id="termBar" class="bar"></div></header>
+      <div id="terms"></div>
+    </div>
+  </main>
+  <aside id="right" hidden>
+    <div id="splitRight" class="split" role="separator" aria-orientation="vertical" tabindex="0"></div>
+    <section id="preview" hidden>
+      <header>
+        <select id="previewMode" class="sel" data-title="preview"></select>
+        <button type="button" class="ib" id="previewPorts" data-title="refreshPorts" data-i="search"></button>
+        <span class="gap"></span>
+        <button type="button" class="btn sm" id="previewRun" data-i="play" data-t="run"></button>
+        <button type="button" class="ib" id="previewReload" data-title="reload" data-i="reload"></button>
+        <button type="button" class="ib" id="previewOpen" data-title="newTab" data-i="external"></button>
+      </header>
+      <div id="frameBox"><p id="previewNote" class="dim pad" role="status"></p><iframe id="frame" title="Preview" referrerpolicy="no-referrer" hidden></iframe></div>
+      <label class="check" id="previewAutoBox"><input type="checkbox" id="previewAuto"> <span data-t="auto"></span></label>
+    </section>
+    <section id="ai" hidden>
+      <header id="aiBar"><select id="model" class="sel" data-title="model"></select><span class="gap"></span></header>
+      <div id="talk" role="log" aria-live="off"></div>
+      <p id="noModels" class="dim pad" data-t="noModels" hidden></p>
+      <p id="aiHint" class="dim pad" data-t="aiHint"></p>
+      <div id="composer">
+        <textarea id="ask" rows="1" data-hint="askAi" data-title="askAi"></textarea>
+        <div class="row"><label class="check"><input type="checkbox" id="withFile" checked> <span data-t="withFile"></span></label><button type="button" id="send" class="ib hot" disabled></button></div>
+      </div>
+    </section>
+  </aside>
+</div>
+<nav id="mobile">
+  <button type="button" id="m-files" data-i="file" data-t="files"></button>
+  <button type="button" id="m-code" data-i="code" data-t="code"></button>
+  <button type="button" id="m-term" data-i="terminal" data-t="terminal"></button>
+  <button type="button" id="m-preview" data-i="play" data-t="preview"></button>
+  <button type="button" id="m-ai" data-i="spark" data-t="ai"></button>
+</nav>
+<div id="toast" role="status"></div>
+</body>
+</html>

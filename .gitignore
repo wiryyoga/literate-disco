@@ -11,3 +11,4 @@ tts/vosk/venv/
 *.db-shm
 *.bak*
 *.moved-*
+ide/bin/

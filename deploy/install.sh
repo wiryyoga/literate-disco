@@ -20,7 +20,7 @@ id premier >/dev/null 2>&1 || useradd --system --create-home --home-dir /home/pr
 
 echo "3/7 Файлы → $APP"
 mkdir -p "$APP"
-rsync -a --delete --exclude data --exclude node_modules --exclude .git "$SRC/" "$APP/"
+rsync -a --delete --exclude data --exclude node_modules --exclude .git --exclude /ide/bin "$SRC/" "$APP/"
 [ -d "$SRC/data" ] && [ ! -d "$APP/data" ] && cp -a "$SRC/data" "$APP/data"   # перенос существующих данных
 mkdir -p "$APP/data"
 chown -R root:root "$APP"; chown -R premier:premier "$APP/data"; chmod 700 "$APP/data"
@@ -34,6 +34,8 @@ apt-get install -y -qq ffmpeg >/dev/null 2>&1 || echo "  (ffmpeg не устан
 # зависимости ставит root (сервис их только читает); Chromium для puppeteer — в папку проекта
 ( cd "$APP" && PUPPETEER_CACHE_DIR="$APP/.cache/puppeteer" npm install --omit=dev --no-audit --no-fund ) \
   || echo "  (puppeteer не установился — поиск в интернете будет работать без браузера)"
+# процесс, который работает с файлами IDE (/ide); без него сайт работает, а IDE пишет, что файлы недоступны
+bash "$APP/ide/build-helper.sh" || echo "  (IDE не собралась: установите Docker или Go 1.25+, затем sudo bash $APP/ide/build-helper.sh и sudo systemctl restart premier)"
 
 echo "4/7 Настройки /etc/premier/premier.env"
 mkdir -p /etc/premier

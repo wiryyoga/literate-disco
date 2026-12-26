@@ -19,5 +19,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - uses: actions/setup-go@v5 # процесс файлов IDE: без него tests/ide.test.js пропускается
+        with:
+          go-version-file: ide/helper/go.mod
+          cache: false
+      - run: ide/build-helper.sh && cd ide/helper && go vet ./... && go test ./...
       - run: node --version && python3 --version
       - run: npm test

@@ -7,7 +7,7 @@ const SKIP = new Set(['node_modules', 'data', 'test', 'tts', '.git']);
 
 function copyApp() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'premier-test-'));
-  for (const n of fs.readdirSync(ROOT)) if (!SKIP.has(n)) fs.cpSync(path.join(ROOT, n), path.join(dir, n), { recursive: true });
+  for (const n of fs.readdirSync(ROOT)) if (!SKIP.has(n)) fs.cpSync(path.join(ROOT, n), path.join(dir, n), { recursive: true, filter: (f) => path.basename(f) !== 'node_modules' });
   fs.mkdirSync(path.join(dir, 'data'));
   return dir;
 }

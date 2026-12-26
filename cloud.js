@@ -857,6 +857,17 @@ async function tty(uid, quota, ws, cols, rows) {
   ws.on('close', () => { p.stdin.end(); setTimeout(() => { if (p.exitCode == null) p.kill('SIGKILL'); }, 5000).unref(); });
 }
 
+/* ---------- IDE (ide.js) ---------- */
+// Файлы для IDE читает и пишет отдельный процесс, а чья это папка и сколько в ней места — решается здесь.
+const ideHome = (uid, create) => { if (create) ensureHome(uid); return fs.existsSync(homeOf(uid)) ? { root: ROOT, name: safe(uid), own: ownerOf(uid) } : null; };
+async function ideRoom(uid, quota) { // сколько байт ещё можно записать
+  if (!(quota > 0)) throw NEED_PLAN();
+  if ((await freeMB()) < MIN_FREE_MB) throw bad(507, 'На сервере заканчивается место', { code: 'disk' });
+  return Math.max(0, Math.floor((quota - await usedMB(uid)) * 1048576));
+}
+// записанное учитывается сразу, а не через 15 секунд, когда du посчитает место заново
+const ideWrote = (uid, bytes) => { const c = duCache.get(uid); if (c) c.mb = Math.max(0, c.mb + bytes / 1048576); };
+
 /* ---------- инструменты модели ---------- */
 const P = (props, req) => ({ type: 'object', properties: props, required: req });
 const pth = { type: 'string', description: 'Путь: относительно домашней папки (~ = /home/premier) или абсолютный' };
@@ -940,4 +951,4 @@ async function status(uid, plan) {
   return { mode: MODE, restartRequired:restartRequired(uid), buildKit:!!st.buildKit && !restartRequired(uid), ok: st.ok, ...(st.ok ? {} : { error: st.error }), quotaMB: quota, usedMB: st.ok ? await usedMB(uid) : 0, files: (() => { try { return fs.readdirSync(homeOf(uid)).length > 0; } catch { return false; } })(), running: MODE === 'local' || !!pcs.get(uid)?.up, net: NET !== 'none', idleMin: IDLE / 60e3, bgGraceMin: GRACE/60000, activeOps:activeOps(pcs.get(uid)), trackedJobs:pcs.get(uid)?.bg.size || 0, preview: PREVIEW_ON };
 }
 
-module.exports = { sweepIdle, checkSaved, MODE, NET, hooks, netStatus, STOPPED, BIN, FRAME_MAX, STREAMS_MAX, TOOL_PAR, watch, overMB, check, ready, quotaMB, status, ensure, stop, run, files, full, call, exec, removeUser, awake, connect, ports, touch, tty, ttyFrame, hostPath, inside, tilde, relOf, openFile, listDir, upload, UP_MAX, fresh, INLINE, GROWS, remove, trashList, trashDrop, restore, TRASH_DAYS, TOOLS, NAMES, note, mb, tree, zipInfo, freeName };
+module.exports = { sweepIdle, checkSaved, ideHome, ideRoom, ideWrote, MODE, NET, hooks, netStatus, STOPPED, BIN, FRAME_MAX, STREAMS_MAX, TOOL_PAR, watch, overMB, check, ready, quotaMB, status, ensure, stop, run, files, full, call, exec, removeUser, awake, connect, ports, touch, tty, ttyFrame, hostPath, inside, tilde, relOf, openFile, listDir, upload, UP_MAX, fresh, INLINE, GROWS, remove, trashList, trashDrop, restore, TRASH_DAYS, TOOLS, NAMES, note, mb, tree, zipInfo, freeName };
