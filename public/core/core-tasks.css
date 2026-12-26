@@ -1,0 +1,48 @@
+.task-card{margin:14px 0;padding:14px 16px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:16px;font-size:14px;line-height:1.45;max-width:100%;box-sizing:border-box}
+.task-card header,.task-file{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
+.task-card small{display:block;opacity:.74;font-size:12px}
+.task-file{padding-top:10px;margin-top:10px;border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+.task-file span{flex:1 1 110px;min-width:0;overflow-wrap:anywhere}
+.task-card button{border:0;border-radius:9px;padding:7px 10px;font:inherit;color:inherit;background:color-mix(in srgb,currentColor 7%,transparent);cursor:pointer}
+.task-card header button{font-size:12px;background:none;text-decoration:underline;text-underline-offset:3px}
+.task-card button:hover{background:color-mix(in srgb,currentColor 13%,transparent)}
+.task-card[aria-busy=true] button{opacity:.55;cursor:progress}
+.task-card footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px}
+.task-card footer small{flex:1 1 190px}
+.task-card button[data-continue]{background:var(--text,CanvasText);color:var(--bg,Canvas);font-weight:600;padding:9px 14px}
+.task-card button[data-continue]:disabled{opacity:.55;cursor:progress}
+.task-card [role=status]{margin-top:9px}
+/* Stage 7: reuse Core's theme, disclosures and status accents. */
+.task-work{--tw-line:color-mix(in srgb,currentColor 12%,transparent);min-width:0;background:color-mix(in srgb,currentColor 2.5%,transparent);border-color:var(--tw-line);container-type:inline-size}
+.task-work :is(.tw-head,.tw-head strong,li,li>span){display:flex;align-items:center;gap:9px;min-width:0}
+.task-work .tw-head{flex-wrap:wrap;gap:8px 12px}
+.task-work strong{font-weight:600}
+.task-work .tw-head strong{flex:1 1 auto;letter-spacing:-.015em;font-size:15px}
+.task-work .tw-head strong:before,.task-work ol li:before{content:'';display:block;flex:none;width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.45}
+.task-work .tw-head.done strong:before,.task-work .tw-ok:before{color:var(--core-ok);opacity:1}
+.task-work .tw-head.attention strong:before,.task-work li:is(.tw-ask,.tw-unknown,.tw-no,.tw-retry_limit):before{color:var(--core-warn);opacity:1}
+.task-work .tw-head.running strong:before,.task-work li.tw-run:before{color:var(--core-ok);opacity:1;box-shadow:0 0 0 4px var(--core-ok-soft);animation:tw-pulse 1.5s ease-in-out infinite alternate}
+@keyframes tw-pulse{to{opacity:.48}}
+.task-work ol{margin:9px 0 0;padding:0;list-style:none}
+.task-work ol li{margin:0;padding:6px 0;line-height:1.35;font-size:13px;justify-content:flex-start}
+.task-work ol li:before{width:6px;height:6px;margin:0 1px}
+.task-work ol li.tw-ok:before{width:8px;height:4px;margin:0;background:none;border:solid var(--core-ok);border-width:0 0 1.6px 1.6px;border-radius:0;transform:translateY(-1px) rotate(-45deg);opacity:1}
+.task-work li>small{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+.task-work li:is(.tw-err,.tw-timeout):before,.task-work li:is(.tw-err,.tw-timeout)>small{color:var(--core-bad);opacity:1}
+.task-work>details,.task-work .tw-results:not([hidden]){margin-top:11px;padding-top:10px;border-top:1px solid var(--tw-line)}
+.task-work>details>summary{font-size:13px;cursor:pointer;padding:4px 0;opacity:.82}
+.task-work :is(.fsops,.runs,.outs,.agop,pre,code){min-width:0;max-width:100%;box-sizing:border-box}
+.task-work .outs a[hidden],.task-work [hidden].tw-results,.task-card[hidden]{display:none!important}
+.task-work .outs:not(:has(>:not([hidden]))){display:none}
+.task-work .tw-results header{font-size:13px}
+.task-work .tw-results header button{text-decoration:none}
+.task-work .fsbtns{flex-wrap:wrap}
+.task-work :is(.agpre,pre){overflow:auto;max-height:340px}
+.task-work button:focus-visible,.task-work summary:focus-visible{outline:2px solid var(--core-focus);outline-offset:2px}
+.task-work .tw-head button{font-size:12px}
+@container (max-width:390px){.task-work .tw-head strong{font-size:14px}.task-work li>span{flex:1;overflow-wrap:anywhere}.task-work li>small{max-width:43%}.task-work .agop summary{flex-wrap:wrap}.task-work .agop summary code{flex-basis:100%;order:5;overflow-wrap:anywhere}.task-work .task-file button,.task-work footer button{min-height:42px}.task-work footer button{width:100%}}
+@media(max-width:540px){.task-card{padding:12px}.task-work>details>summary{padding:8px 0}.task-work button{min-height:38px}}
+@media(prefers-reduced-motion:reduce){.task-work .tw-head.running strong:before,.task-work li.tw-run:before{animation:none}}
+.task-work button[data-continue]{background:var(--core-on);color:var(--core-on-ink)}
+.task-work .tw-results[aria-busy=true] button{opacity:.6;cursor:progress}
+.task-work .tw-head button,.task-work .tw-results button{scroll-margin-block:120px}

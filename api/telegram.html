@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ru" class="core">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Telegram · Premier API</title>
+    <link rel="icon" href="/icon-p-amber.svg" />
+    <link rel="stylesheet" href="/core/core-tokens.css?v=2" />
+    <link rel="stylesheet" href="/core/core-base.css?v=1" />
+    <style>
+      body {
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 24px 16px;
+        background-image: radial-gradient(ellipse at 50% 10%, #e4801820, transparent 65%) !important;
+      }
+      main {
+        width: min(100%, 480px);
+        min-width: 0;
+      }
+      header,
+      .step,
+      .row,
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header {
+        justify-content: space-between;
+        margin: 0 6px 20px;
+        font-size: 14px;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .brand {
+        font-weight: 650;
+        font-size: 18px;
+        gap: 8px;
+      }
+      .brand img {
+        width: 30px;
+      }
+      article {
+        border-radius: 28px;
+        border: 1px solid var(--core-line-2);
+        background: var(--core-solid-far);
+        box-shadow: var(--core-shadow-mid);
+        padding: clamp(20px, 6vw, 36px);
+      }
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        color: var(--core-text-on-heat);
+        border-radius: 22px;
+        background: linear-gradient(135deg, #ffd789, #ff882d);
+        box-shadow: 0 6px 34px #ee7a161f;
+      }
+      h1 {
+        margin: 24px 0 10px;
+        font-size: clamp(26px, 6vw, 34px);
+        letter-spacing: -0.04em;
+        line-height: 1.1;
+      }
+      p,
+      small,
+      header > a:last-child,
+      #note {
+        color: var(--core-text-2);
+      }
+      p {
+        font-size: 15px;
+        line-height: 1.55;
+        margin: 0 0 24px;
+      }
+      .step {
+        padding: 10px 0;
+        font-size: 15px;
+        font-weight: 550;
+      }
+      .step i {
+        font:
+          500 13px 'JetBrains Mono',
+          monospace;
+        width: 28px;
+        height: 28px;
+        border: 1px solid var(--core-line-2);
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+      }
+      .step.done i {
+        background: var(--core-ok-soft);
+        border-color: transparent;
+        color: var(--core-ok);
+      }
+      .row {
+        margin: 6px 0;
+        padding: 12px 14px;
+        justify-content: space-between;
+        overflow-wrap: anywhere;
+        border: 1px solid var(--core-line);
+        background: var(--core-fill-1);
+        border-radius: 14px;
+        font-size: 14px;
+      }
+      .row:hover {
+        background: var(--core-fill-2);
+      }
+      .row span {
+        font-size: 18px;
+      }
+      #note {
+        margin: 16px 0;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      button,
+      .button {
+        font: inherit;
+        font-size: 15px;
+        font-weight: 650;
+        cursor: pointer;
+        border: none;
+        display: block;
+        text-align: center;
+        width: 100%;
+        padding: 15px 8px;
+        border-radius: 14px;
+        background: linear-gradient(110deg, #ffc876, #ff9f45);
+        color: #1c1308;
+      }
+      button:hover,
+      .button:hover {
+        filter: brightness(1.07);
+      }
+      button:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+      small {
+        display: block;
+        line-height: 1.55;
+        font-size: 12px;
+        margin: 18px 0 0;
+      }
+      #another {
+        font-size: 13px;
+        background: none;
+        color: var(--core-text-2);
+        padding-bottom: 0;
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--core-focus);
+        outline-offset: 4px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="tg-gate">
+      <header>
+        <a class="brand" href="/"><img src="/icon-p-amber.svg" alt="" />Premier API</a
+        ><a id="chat" href="/chat">← В чат</a>
+      </header>
+      <article>
+        <div class="mark">
+          <svg aria-hidden="true" width="36" height="36" viewBox="0 0 32 32">
+            <path
+              d="M4 14 28 4 22 28 13 20 10 26 9 17Z M9 17 22 10 13 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.8"
+            />
+          </svg>
+        </div>
+        <h1 id="headline">Доступ к API</h1>
+        <p id="desc"></p>
+        <div class="step" id="one"><i>1</i><span></span></div>
+        <div class="step" id="two"><i>2</i><span></span></div>
+        <div id="channels"></div>
+        <div id="note" role="status" aria-live="polite"></div>
+        <button id="go" hidden></button
+        ><a id="open" class="button" target="_blank" rel="noopener noreferrer" hidden></a
+        ><button id="another" hidden></button> <small id="privacy"></small
+        ><noscript>Включите JavaScript / Enable JavaScript</noscript>
+      </article>
+    </main>
+    <script>
+      (() => {
+        const en = document.documentElement.lang === 'en',
+          t = (ru, enText) => (en ? enText : ru),
+          $ = (id) => document.getElementById(id),
+          text = (id, v) => {
+            if ($(id).textContent !== v) $(id).textContent = v;
+          };
+        text('chat', t('← В чат', '← Chat'));
+        text('headline', t('Доступ к API', 'API access'));
+        text(
+          'desc',
+          t(
+            'Для доступа к кабинету и ключам на любом тарифе подтвердите Telegram и оставайтесь подписаны на все каналы. Для чата это не нужно.',
+            'Link Telegram and stay subscribed to every required channel to use the dashboard and keys on any plan. Chat is unaffected.',
+          ),
+        );
+        text(
+          'privacy',
+          t(
+            'Один Telegram — один аккаунт Premier. Мы сохраняем числовой ID и результат проверки. После удаления аккаунта ID резервируется на 30 дней.',
+            'One Telegram per Premier account. We store the numeric ID and check result. The ID stays reserved for 30 days after account deletion.',
+          ),
+        );
+        text('open', t('Открыть Telegram ↗', 'Open Telegram ↗'));
+        text('another', t('Получить новую ссылку', 'Request a new link'));
+        $('one').lastElementChild.textContent = t('Подтвердить Telegram', 'Confirm Telegram');
+        $('two').lastElementChild.textContent = t('Подписаться на каналы', 'Join required channels');
+        let expireTimer;
+        let busy = false,
+          state = '',
+          key = '',
+          last = '',
+          noticeUntil = 0;
+        async function request(op) {
+          const r = await fetch('/api/dev/telegram/' + op, {
+            method: op === 'status' ? 'GET' : 'POST',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(11000),
+          });
+          if (r.status === 401) location.replace('/login');
+          if (!r.ok) throw Error();
+          return r.json();
+        }
+        function render(s) {
+          if (s.ok) {
+            location.reload();
+            return;
+          }
+          state = s.state;
+          if (s.linked || state === 'setup') {
+            clearTimeout(expireTimer);
+            key = '';
+            $('open').removeAttribute('href');
+          }
+          $('one').classList.toggle('done', s.linked);
+          $('one').firstElementChild.textContent = s.linked ? '✓' : '1';
+          const items = JSON.stringify(s.channels);
+          if (last !== items) {
+            last = items;
+            $('channels').replaceChildren(
+              ...s.channels.map((c) => {
+                const a = document.createElement('a');
+                a.className = 'row';
+                a.href = c.url;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.textContent = (c.missing ? '○  ' : '') + c.title;
+                const arrow = document.createElement('span');
+                arrow.textContent = '↗';
+                a.append(arrow);
+                return a;
+              }),
+            );
+          }
+          $('open').hidden = $('another').hidden = !key;
+          $('go').hidden = !!key;
+          text(
+            'go',
+            state === 'link'
+              ? t('Получить ссылку на бота', 'Get a bot link')
+              : state === 'no'
+                ? t('Проверить подписку', 'Check membership')
+                : t('Повторить проверку', 'Try again'),
+          );
+          const msg =
+            state === 'setup'
+              ? t(
+                  'Проверка Telegram пока недоступна. Администратору нужно проверить бота и каналы.',
+                  'Verification unavailable. The administrator needs to check the bot and channels.',
+                )
+              : state === 'link'
+                ? key
+                  ? t(
+                      'Ссылка действует 10 минут. Нажмите Start и подтвердите свой логин в боте. Не пересылайте ссылку.',
+                      'Valid for 10 minutes. Tap Start and confirm your login. Do not forward this link.',
+                    )
+                  : t('Получите одноразовую ссылку и откройте бота.', 'Get a one-time link to open the bot.')
+                : state === 'no'
+                  ? t(
+                      'Не хватает подписок. После проверки ключи снова заработают.',
+                      'Some memberships are missing. Keys resume after verification.',
+                    )
+                  : t(
+                      'Не удалось подтвердить подписку. Повторите через несколько секунд.',
+                      'Verification failed. Please retry in a few seconds.',
+                    );
+          if (Date.now() >= noticeUntil) text('note', msg);
+        }
+        async function run(op = 'status') {
+          if (busy) return;
+          busy = true;
+          $('go').disabled = $('another').disabled = true;
+          try {
+            if (op === 'link') {
+              const r = await request(op);
+              key = r.url;
+              $('open').href = key;
+              clearTimeout(expireTimer);
+              expireTimer = setTimeout(() => {
+                key = '';
+                $('open').removeAttribute('href');
+                $('open').hidden = $('another').hidden = true;
+                $('go').hidden = false;
+                run();
+              }, 600000);
+              noticeUntil = 0;
+              render({ state: 'link', linked: false, channels: [] });
+              $('open').focus();
+              return;
+            }
+            const s = await request(op);
+            if (op !== 'status') noticeUntil = 0;
+            render(s);
+          } catch {
+            noticeUntil = Date.now() + 3500;
+            text(
+              'note',
+              t(
+                'Запрос не прошёл. Попробуйте снова через несколько секунд.',
+                'Request failed. Try again in a few seconds.',
+              ),
+            );
+            if (!state) {
+              $('go').hidden = false;
+              text('go', t('Повторить', 'Retry'));
+            }
+          } finally {
+            busy = false;
+            $('go').disabled = $('another').disabled = false;
+          }
+        }
+        $('go').onclick = () => run(state === 'link' ? 'link' : 'check');
+        $('another').onclick = () => run('link');
+        const refresh = () => {
+          if (!document.hidden) run();
+        };
+        document.addEventListener('visibilitychange', refresh);
+        window.addEventListener('focus', refresh);
+        setInterval(refresh, 3500);
+        run();
+      })();
+    </script>
+  </body>
+</html>

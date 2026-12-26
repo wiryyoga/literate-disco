@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru" class="core">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вход — Premier</title>
+<link rel="icon" type="image/svg+xml" href="/icon-p-amber.svg"><link rel="icon" type="image/png" href="/icon-p-2.png">
+<meta name="theme-color" content="#F1ECE3" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0B0A08" media="(prefers-color-scheme: dark)">
+<!--REG-->
+<link rel="preload" href="/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/core/core-tokens.css?v=2"><link rel="stylesheet" href="/core/core-base.css?v=1"><link rel="stylesheet" href="/core/core-components.css?v=2" media="print" onload="this.media='all'"><link rel="stylesheet" href="/core/core-scene.css?v=2" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="/core/core-components.css?v=2"><link rel="stylesheet" href="/core/core-scene.css?v=2"></noscript><link rel="stylesheet" href="/core/core-login.css?v=2">
+<script src="/language.js?v=3"></script>
+</head>
+<body>
+<div class="core-scene" aria-hidden="true"></div>
+<div class="wrap2">
+<section class="pitch core-glass core-glass--far">
+  <a href="/" class="brand"><div class="mark"><img src="/icon-p-amber.svg" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>Premier</a>
+  <h2>Ваше пространство<br><span>для мыслей</span></h2>
+  <p>Лучшие ИИ-модели в одном спокойном чате — без ключей и настроек.</p>
+  <ul>
+    <li><i><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></i><span><b>Несколько моделей</b>Быстрая для простого, мощная для сложного</span></li>
+    <li><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></i><span><b>Сайты с живым превью</b>Опишите идею — получите рабочий сайт</span></li>
+    <li><i><svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></i><span><b>Бесплатный старт</b>Free навсегда, Pro — когда понадобится</span></li>
+  </ul>
+</section>
+<main class="box core-glass core-glass--mid">
+  <div class="language-login"><nav class="language-switch" aria-label="Язык интерфейса"><a href="?lang=ru" data-language="ru" aria-label="Русский">RU</a><a href="?lang=en" data-language="en" aria-label="English">EN</a></nav></div>
+  <a href="/" class="brand"><div class="mark"><img src="/icon-p-amber.svg" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>Premier</a>
+  <div class="card">
+    <h1>Вход в Premier</h1>
+    <p class="sub">Войдите или зарегистрируйтесь через Google или GitHub — это займёт пару секунд</p>
+    <a class="gbtn" id="gbtn" href="/api/auth/google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span id="gtxt">Продолжить с Google</span></a>
+    <a class="gbtn ghbtn" id="ghbtn" href="/api/auth/github"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span id="ghtxt">Продолжить с GitHub</span></a>
+    <div class="err" id="err" role="alert"></div>
+    <p class="note" id="note"></p>
+  </div>
+  <p class="legal">Продолжая, вы принимаете <a href="#">Условия</a> и <a href="/privacy">Политику конфиденциальности</a></p>
+  <a href="/" class="back">← На главную</a>
+</main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const flyThen = (fn) => (window.premierFly ? window.premierFly(fn) : fn());
+const addingProfile = new URLSearchParams(location.search).get('add')==='1';
+const STEP2 = new URLSearchParams(location.search).get('step') === '2fa'; // до того, как ref/err очистят адрес
+const REF = (new URLSearchParams(location.search).get('ref') || localStorage.getItem('premier:ref') || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+if (REF) { localStorage.setItem('premier:ref', REF); const _u = new URL(location.href); _u.search = ''; history.replaceState(null, '', _u.pathname); }
+const E = { banned: 'Аккаунт заблокирован. Если это ошибка — напишите в поддержку', google_off: 'Вход через Google ещё не настроен — обратитесь к администратору', google_cancel: 'Вход через Google отменён', google_state: 'Сессия входа устарела — попробуйте ещё раз', google_limit: 'Слишком много попыток. Подождите 10 минут.', google_fail: 'Не удалось войти через Google — попробуйте ещё раз', github_off: 'Вход через GitHub ещё не настроен — обратитесь к администратору', github_cancel: 'Вход через GitHub отменён', github_state: 'Сессия входа устарела — попробуйте ещё раз', github_limit: 'Слишком много попыток. Подождите 10 минут.', github_fail: 'Не удалось войти через GitHub — попробуйте ещё раз', github_email: 'В GitHub нет подтверждённой почты. Подтвердите почту в настройках GitHub (Settings → Emails) и попробуйте снова.', closed: 'Регистрация закрыта — аккаунт выдаёт администратор.' };
+const k = new URLSearchParams(location.search).get('err');
+if (k && E[k]) { $('err').textContent = E[k]; history.replaceState(null, '', '/login'); }
+const off = (id) => { $(id).classList.add('off'); $(id).removeAttribute('href'); };
+if (!window.GOOGLE && !window.GITHUB) { off('gbtn'); off('ghbtn'); $('err').textContent = 'Вход ещё не настроен. Если вы администратор — добавьте ключи Google или GitHub (см. DEPLOY.md).'; $('err').classList.add('info'); }
+else { if (!window.GOOGLE) $('gbtn').hidden = true; if (!window.GITHUB) $('ghbtn').hidden = true; if (!window.REG) $('note').textContent = 'Новые аккаунты сейчас не создаются — войти могут только существующие пользователи.'; }
+$('gbtn').onclick = () => { if (!window.GOOGLE) return; $('gbtn').style.opacity = .7; $('gtxt').textContent = 'Открываем Google…'; };
+$('ghbtn').onclick = () => { if (!window.GITHUB) return; $('ghbtn').style.opacity = .7; $('ghtxt').textContent = 'Открываем GitHub…'; };
+// вход через Google/GitHub выполнен (сервер прислал сюда и поставил window.IN): плита говорит об этом, core-login.js показывает полёт и открывает чат
+if (window.IN) {
+  history.replaceState(null, '', '/login');
+  document.querySelector('.card').innerHTML = '<h1>Вход выполнен</h1><p class="sub" role="status">Открываем чат…</p>';
+  window.premierIn = () => location.replace('/chat');
+}
+// второй шаг входа (2FA): сервер после Google/GitHub присылает сюда с куки premier_2fa — вводим код из приложения или резервный
+if (STEP2 && addingProfile) {
+  const back=document.querySelector('main .back');back.href='/chat';back.textContent=document.documentElement.lang==='en'?'← Cancel and return to chat':'← Отменить и вернуться в чат';
+}
+if (STEP2) {
+  history.replaceState(null, '', '/login');
+  const card = document.querySelector('.card');
+  const L = { h1: 'Код подтверждения', sub: 'Откройте приложение-аутентификатор и введите 6-значный код для Premier. Нет телефона под рукой — введите резервный код.', code: 'Код', go: 'Войти', wait: 'Проверяем…', again: 'Войти заново', againGo: 'Войти заново →', empty: 'Введите код из приложения', expired: 'Время на ввод кода вышло — войдите заново', net: 'Нет связи с сервером — попробуйте ещё раз', inH1: 'Готово', inSub: (n) => `Вы вошли по резервному коду. Осталось кодов: <b>${n}</b>.` + (n <= 3 ? ' Создайте новые в «Аккаунт → Безопасность».' : ''), next: 'Продолжить', err: (s, m) => m || 'Не удалось проверить код — попробуйте ещё раз' };
+  card.innerHTML = `<h1>${L.h1}</h1><p class="sub">${L.sub}</p><form id="tfaF" autocomplete="off" novalidate><label><span>${L.code}</span><input id="tfaCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" spellcheck="false" placeholder="123456"></label><span class="ferr" id="tfaErr" role="alert"></span><button class="btn" id="tfaBtn">${L.go}</button></form><p class="note"><a href="/login" id="tfaAgain">${L.again}</a></p>`;
+  const f = $('tfaF'), inp = $('tfaCode'), btn = $('tfaBtn'), er = $('tfaErr');
+  const stop = (m) => { er.textContent = m; inp.disabled = true; btn.hidden = true; $('tfaAgain').textContent = L.againGo; };
+  inp.focus();
+  fetch('/api/auth/2fa').then((r) => r.json()).then((j) => { if (!j.pending) stop(L.expired); }).catch(() => {});
+  let busy = false;
+  inp.oninput = () => { er.textContent = ''; if (!busy && /^\d{6}$/.test(inp.value.replace(/\s/g, ''))) f.requestSubmit(); };
+  f.onsubmit = async (e) => {
+    e.preventDefault(); if (busy) return;
+    const code = inp.value.trim(); if (!code) { er.textContent = L.empty; inp.focus(); return; }
+    busy = true; btn.disabled = true; btn.textContent = L.wait;
+    try {
+      const r = await fetch('/api/auth/2fa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        if (j.via !== 'backup') { flyThen(() => location.replace('/chat')); return; }
+        card.innerHTML = `<h1>${L.inH1}</h1><p class="sub">${L.inSub(j.codesLeft)}</p><a class="btn" id="tfaNext" href="/chat" style="display:flex;align-items:center;justify-content:center;text-decoration:none">${L.next}</a>`;
+        return;
+      }
+      if (j.again) { stop(L.err(r.status, j.error)); return; }
+      er.textContent = L.err(r.status, j.error); inp.select();
+    } catch { er.textContent = L.net; }
+    busy = false; btn.disabled = false; btn.textContent = L.go;
+  };
+}
+</script>
+<script defer src="/core/core-login.js?v=2"></script>
+</body>
+</html>
