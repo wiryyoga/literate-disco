@@ -143,6 +143,8 @@ const pubHits = new Map();
 const SETTINGS_DEF = { provider: 'duckduckgo', key: '', browser: true, selfcheck: true, code: true };
 const loadSettings = () => ({ ...SETTINGS_DEF, ...store.kv.get('settings', {}) });
 const saveSettings = (x) => store.kv.set('settings', x);
+// /chat — рабочая среда (ide/). Прежний чат всегда открыт на /chat/classic; этот переключатель (панель → Объявления) возвращает его на /chat.
+const classicChat = () => loadSettings().classicChat === true;
 { const old = store.kv.get('settings', {}); if (old && 'video' in old) { delete old.video; saveSettings(old); } } // старая генерация видео удалена: ключ её провайдера не храним
 const WEB_NOTE = `\n\nУ тебя есть доступ в интернет через инструменты web_search и fetch_page.
 - Ищи, когда вопрос касается свежих событий, цен, курсов, погоды, расписаний, конкретных фактов, в которых ты не уверен, или когда пользователь просит найти/проверить.
@@ -2813,7 +2815,10 @@ const httpServer = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Disposition': 'inline' });
     return res.end(devApi.script(url.pathname.endsWith('.sh') ? 'sh' : 'ps1', req));
   }
-  if (/^\/ide\/?$/.test(url.pathname)) return ide.page(req, res);
+  if (/^\/ide\/?$/.test(url.pathname)) {
+    if (classicChat()) return ide.page(req, res);
+    res.writeHead(302, { Location: '/chat' + url.search, 'Cache-Control': 'no-store' }); return res.end();
+  }
   if (/^\/developers(?:\.html|\/)?$/.test(url.pathname)) {
     const developer = currentUser(req);
     if (!developer) { res.writeHead(302, { Location: '/login', 'Cache-Control': 'no-store' }); return res.end(); }
@@ -2874,9 +2879,15 @@ const httpServer = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }); return res.end(seo.sitemap(originOf(req), at, blog.sitemapEntries(originOf(req))));
   }
   if (/^\/r\/[a-zA-Z0-9_-]{8,64}$/.test(url.pathname)) { res.writeHead(302, { Location: '/login?ref=' + encodeURIComponent(url.pathname.slice(3)) }); return res.end(); }
-if (/^\/chat\/?$/.test(url.pathname) || /^\/login\/?$/.test(url.pathname)) {
+if (/^\/chat(?:\/classic)?\/?$/.test(url.pathname) || /^\/login\/?$/.test(url.pathname)) {
     const u = currentUser(req), isChat = url.pathname.startsWith('/chat');
     if (isChat && !u) { res.writeHead(302, { Location: '/login' }); return res.end(); }
+    if (isChat && !url.pathname.startsWith('/chat/classic') && !classicChat()) {
+      // Тарифы, команда и аккаунты — окна прежней страницы: возврат после оплаты и приглашения открываются в ней
+      const q = url.searchParams, panel = q.has('pay') ? 'plans' : q.has('team') || cookies(req).premier_team ? 'team' : q.has('accounts') ? 'accounts' : '';
+      if (!panel) return ide.page(req, res);
+      q.set('panel', panel); res.writeHead(302, { Location: '/chat/classic?' + q, 'Cache-Control': 'no-store' }); return res.end();
+    }
     const arrived = LOGIN_FLIGHT && !isChat && !!u && url.searchParams.get('in') === '1'; // только что вошёл через Google/GitHub: полёт, затем чат
     const adding = !isChat && url.searchParams.get('step')==='2fa' && url.searchParams.get('add')==='1';
     if (!isChat && u && !arrived && !adding) { res.writeHead(302, { Location: '/chat' }); return res.end(); }
