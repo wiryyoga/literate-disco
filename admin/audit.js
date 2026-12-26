@@ -55,6 +55,7 @@ const ACTIONS = [
   ['POST', /^\/api\/admin\/reviews\/bulk$/, 'Массовая модерация отзывов'],
   ['POST', /^\/api\/admin\/announce$/, 'Объявление'],
   ['POST', /^\/api\/admin\/maintenance$/, 'Режим техработ'],
+  ['POST', /^\/api\/admin\/chat-view$/, 'Вид чата'],
   ['POST', /^\/api\/admin\/notify$/, 'Настройки оповещений'],
   ['POST', /^\/api\/admin\/errors\/resolve$/, 'Ошибки отмечены исправленными'],
   ['POST', /^\/api\/admin\/backup$/, 'Создана резервная копия'],
