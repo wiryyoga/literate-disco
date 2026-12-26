@@ -48,8 +48,8 @@ const RULES = [
   ['W', /^\/api\/admin\/(search|watermark|browser|image|code)(\/|$)/, 'tools.edit'],
   ['GET', /^\/api\/admin\/blog(\/|$)/, 'content.view'],
   ['W', /^\/api\/admin\/blog(\/|$)/, 'content.edit'],
-  ['GET', /^\/api\/admin\/(announce|maintenance)$/, 'content.view'],
-  ['W', /^\/api\/admin\/(announce|maintenance)$/, 'content.edit'],
+  ['GET', /^\/api\/admin\/(announce|maintenance|chat-view)$/, 'content.view'],
+  ['W', /^\/api\/admin\/(announce|maintenance|chat-view)$/, 'content.edit'],
   ['GET', /^\/api\/admin\/(monitor|errors|system|notify|backups)$/, 'system.view'],
   ['W', /^\/api\/admin\/(errors|notify|register)(\/|$)/, 'system.edit'],
   ['*', /^\/api\/admin\/backup(\/|$)/, 'backup'],
@@ -512,6 +512,11 @@ function createAdmin(d) {
     const b = c.body(), st = loadSettings();
     st.maintenance = { on: !!b.on, text: String(b.text || '').trim().slice(0, 300), textEn: String(b.textEn || '').trim().slice(0, 300), api: !!b.api, until: tms(b.until), since: b.on ? (st.maintenance && st.maintenance.on ? st.maintenance.since : Date.now()) : null };
     saveSettings(st); c.note = b.on ? 'Включён режим техработ' : 'Выключен режим техработ'; return st.maintenance;
+  });
+  on('GET', /^\/api\/admin\/chat-view$/, () => ({ classic: loadSettings().classicChat === true }));
+  on('POST', /^\/api\/admin\/chat-view$/, (c) => {
+    const st = loadSettings(); st.classicChat = c.body().classic === true; saveSettings(st);
+    c.note = st.classicChat ? 'На /chat возвращён прежний чат' : 'На /chat включён новый чат'; return { classic: st.classicChat };
   });
   function activeMaintenance() { const m = loadSettings().maintenance; return m && m.on && (!m.until || m.until > Date.now()) ? m : null; }
 

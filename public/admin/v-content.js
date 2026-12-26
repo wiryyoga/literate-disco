@@ -7,7 +7,7 @@
 
   R.content = async () => {
     const el = $('view');
-    const [a, m] = await Promise.all([api('/api/admin/announce'), api('/api/admin/maintenance')]);
+    const [a, m, view] = await Promise.all([api('/api/admin/announce'), api('/api/admin/maintenance'), api('/api/admin/chat-view')]);
     if (!el.isConnected) return;
     const ed = can('content.edit'), dis = ed ? '' : ' disabled';
     const status = () => { const now = Date.now(); return !a.on ? ['', 'Выключено'] : a.from && a.from > now ? ['warn', 'Запланировано на ' + dtt(a.from)] : a.until && a.until < now ? ['', 'Срок показа истёк'] : ['ok', 'Показывается сейчас' + (a.until ? ' · до ' + dtt(a.until) : '')]; };
@@ -35,7 +35,12 @@
         <label class="check"><input type="checkbox" name="api"${m.api ? ' checked' : ''}${dis}>Остановить и API для разработчиков (/v1)</label>
         <div class="msg" id="mtMsg"></div>
         ${ed ? '<div class="btns"><button class="btn pri">Сохранить</button></div>' : ''}
-      </form></div>`;
+      </form>
+      <section class="card core-glass core-glass--far core-glass--work core-pane" style="margin:0">
+        <div class="chead"><div><h2>${I('chat')}Прежний чат</h2><div class="sub">${view.classic ? 'Открывается по адресу /chat' : 'Доступен по адресу /chat/classic'}</div></div><label class="switch"><input type="checkbox" id="cvOn" aria-label="Показывать прежний чат"${view.classic ? ' checked' : ''}${dis}><i></i></label></div>
+        <div class="note">Включите, чтобы вернуть всем прежний чат на /chat. Разговоры общие, перезапуск не нужен. Новый чат останется на /ide.</div>
+      </section></div>`;
+    $('cvOn').onchange = async (e) => { try { await post('/api/admin/chat-view', { classic: e.target.checked }); toast(e.target.checked ? 'На /chat прежний чат' : 'На /chat новый чат', 'ok'); R.content(); } catch (er) { e.target.checked = !e.target.checked; toast(er.message, 'err'); } };
     const f = $('anF');
     let level = a.level;
     const preview = () => {
