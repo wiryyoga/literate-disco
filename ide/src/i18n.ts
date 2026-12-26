@@ -1,5 +1,7 @@
+import { en as enChat, ru as ruChat } from './chat/words';
+
 const ru = {
-  files: 'Файлы', search: 'Поиск', preview: 'Превью', ai: 'ИИ', terminal: 'Терминал', chat: 'В чат', code: 'Код',
+  files: 'Файлы', search: 'Поиск', preview: 'Превью', terminal: 'Терминал', 
   newFile: 'Новый файл', newFolder: 'Новая папка', upload: 'Загрузить файлы', hidden: 'Скрытые файлы', more: 'Ещё', close: 'Закрыть', cancel: 'Отмена',
   rename: 'Переименовать', remove: 'Удалить', download: 'Скачать', downloadZip: 'Скачать архивом', searchHere: 'Искать в этой папке', copyPath: 'Скопировать путь',
   create: 'Создать', fileName: 'Имя файла', folderName: 'Имя папки', newName: 'Новое имя', badName: 'В имени не может быть «/», «.» и «..»',
@@ -18,13 +20,14 @@ const ru = {
   run: 'Запустить', reload: 'Обновить', newTab: 'Открыть в новой вкладке', auto: 'Обновлять при сохранении', page: 'Страница', port: 'Порт {p}', refreshPorts: 'Найти запущенные серверы',
   pageHint: 'Откройте HTML-файл, и он появится здесь. Страница обновляется, пока вы печатаете.', starting: 'Запускаю сервер, это может занять минуту…', startFailed: 'Сервер так и не ответил. Посмотрите вывод в терминале.',
   noPreview: 'Для сайтов с сервером администратору нужно указать адрес превью (CLOUD_PREVIEW_URL). Обычные HTML-страницы видны и без него.', noProject: 'Откройте файл проекта: рядом с ним или выше должен быть package.json или index.html.',
-  model: 'Модель', askAi: 'Спросите об открытом файле', send: 'Отправить', stop: 'Остановить', insert: 'Вставить в файл', copy: 'Скопировать', copied: 'Скопировано', newChat: 'Новый разговор', withFile: 'Приложить открытый файл',
-  aiHint: 'Модель видит открытый файл и выделенный фрагмент. Сама она файлы не меняет: код из ответа вставляете вы.', noModels: 'На сайте пока нет ни одной модели.', aiCut: 'Файл большой, модель увидит его начало.', aiEmpty: 'Модель вернула пустой ответ.', aiDropped: 'Соединение оборвалось.', inserted: 'Вставлено в {p}', noFile: 'Сначала откройте файл', planOnly: 'не в вашем тарифе',
+  model: 'Модель', copy: 'Скопировать', copied: 'Скопировано', 
+  noModels: 'На сайте пока нет ни одной модели.', planOnly: 'не в вашем тарифе',
   noPlan: 'Редактирование и терминал входят в платные тарифы. Сейчас файлы можно смотреть и скачивать.', noCloud: 'Облачный компьютер сейчас недоступен: файлы открываются, терминал не работает.', noHelper: 'IDE ещё не настроена на сервере. Администратору: запустите ide/build-helper.sh и перезапустите сайт.',
   'e.network': 'Нет связи с сервером', 'e.helper': 'Сервер файлов не отвечает, пробую ещё раз', 'e.missing': 'Файл или папка не найдены', 'e.exists': 'Такое имя уже занято', 'e.quota': 'Место в облачном компьютере закончилось. Удалите лишние файлы.', 'e.disk': 'На сервере заканчивается место', 'e.denied': 'Нет прав на этот файл', 'e.path': 'Так назвать или переместить нельзя', 'e.outside': 'Ссылка ведёт за пределы домашней папки', 'e.notfile': 'Это не обычный файл', 'e.big': 'Файл слишком большой', 'e.plan': 'Это входит в платные тарифы', 'e.readonly': 'Это входит в платные тарифы', 'e.off': 'Облачный компьютер выключен администратором', 'e.query': 'Ошибка в регулярном выражении', 'e.busy': 'Сервер занят, попробуйте ещё раз', 'e.other': 'Ошибка сервера ({s})',
+  ...ruChat,
 };
 const en: Record<Key, string> = {
-  files: 'Files', search: 'Search', preview: 'Preview', ai: 'AI', terminal: 'Terminal', chat: 'To chat', code: 'Code',
+  files: 'Files', search: 'Search', preview: 'Preview', terminal: 'Terminal', 
   newFile: 'New file', newFolder: 'New folder', upload: 'Upload files', hidden: 'Hidden files', more: 'More', close: 'Close', cancel: 'Cancel',
   rename: 'Rename', remove: 'Delete', download: 'Download', downloadZip: 'Download as ZIP', searchHere: 'Search in this folder', copyPath: 'Copy path',
   create: 'Create', fileName: 'File name', folderName: 'Folder name', newName: 'New name', badName: 'A name can’t contain “/” or be “.” or “..”',
@@ -43,10 +46,11 @@ const en: Record<Key, string> = {
   run: 'Run', reload: 'Reload', newTab: 'Open in a new tab', auto: 'Reload on save', page: 'Page', port: 'Port {p}', refreshPorts: 'Find running servers',
   pageHint: 'Open an HTML file to see it here. The page updates as you type.', starting: 'Starting the server, this can take a minute…', startFailed: 'The server never answered. Check the terminal output.',
   noPreview: 'To preview sites that run a server, the administrator has to set a preview address (CLOUD_PREVIEW_URL). Plain HTML pages work without it.', noProject: 'Open a file of the project first: package.json or index.html must be next to it or above it.',
-  model: 'Model', askAi: 'Ask about the open file', send: 'Send', stop: 'Stop', insert: 'Insert into file', copy: 'Copy', copied: 'Copied', newChat: 'New conversation', withFile: 'Attach the open file',
-  aiHint: 'The model sees the open file and your selection. It doesn’t change files itself: you insert the code you want.', noModels: 'The site has no models yet.', aiCut: 'The file is long, so the model sees only its beginning.', aiEmpty: 'The model returned an empty answer.', aiDropped: 'The connection was lost.', inserted: 'Inserted into {p}', noFile: 'Open a file first', planOnly: 'not in your plan',
+  model: 'Model', copy: 'Copy', copied: 'Copied', 
+  noModels: 'The site has no models yet.', planOnly: 'not in your plan',
   noPlan: 'Editing and the terminal are part of paid plans. For now you can view and download files.', noCloud: 'The cloud computer is unavailable right now: files open, the terminal doesn’t work.', noHelper: 'The IDE isn’t set up on the server yet. Administrator: run ide/build-helper.sh and restart the site.',
   'e.network': 'No connection to the server', 'e.helper': 'The file service isn’t answering, trying again', 'e.missing': 'File or folder not found', 'e.exists': 'That name is already taken', 'e.quota': 'The cloud computer is out of space. Delete files you don’t need.', 'e.disk': 'The server is running out of space', 'e.denied': 'You don’t have access to this file', 'e.path': 'That name or location isn’t allowed', 'e.outside': 'The link leads outside the home folder', 'e.notfile': 'This isn’t a regular file', 'e.big': 'The file is too large', 'e.plan': 'This is part of paid plans', 'e.readonly': 'This is part of paid plans', 'e.off': 'The administrator has turned the cloud computer off', 'e.query': 'The regular expression has an error', 'e.busy': 'The server is busy, try again', 'e.other': 'Server error ({s})',
+  ...enChat,
 };
 export type Key = keyof typeof ru;
 

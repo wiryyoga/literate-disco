@@ -66,5 +66,7 @@
   "Переход отменён": "Navigation cancelled",
   "Интерактивный браузер сейчас занят другими пользователями. Попробуй через пару минут.": "The browser is busy. Try again in a few minutes.",
   "Слишком много действий, подождите немного": "Too many actions. Wait a moment and try again.",
-  "Запрос устарел": "This request has expired."
+  "Запрос устарел": "This request has expired.",
+  "Рабочая среда": "Workspace",
+  "Сжимаю раннюю часть разговора": "Condensing the early conversation"
 }

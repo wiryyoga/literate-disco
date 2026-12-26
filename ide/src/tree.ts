@@ -11,7 +11,7 @@ interface Row { path: string; name: string; dir: boolean; link: boolean; depth: 
 const ROW = 26;
 const folders = new Map<string, Folder>();
 const expanded = new Set<string>(recall<string[]>('expanded', []));
-let rows: Row[] = [], cursor = '', hidden = recall('hidden', false);
+let root = '', rows: Row[] = [], cursor = '', hidden = recall('hidden', false);
 let onChange = () => {}, onSearch = (_dir: string) => {};
 export const revisions = () => Object.fromEntries([...folders].map(([p, f]) => [p, f.rev]));
 
@@ -20,7 +20,7 @@ async function load(dir: string) {
     if (!(e instanceof ApiError)) throw e;
     folders.delete(dir);
     if (e.temporary) { toast(e.message, true); return; }
-    if (dir) { expanded.delete(dir); if (e.code !== 'missing') toast(e.message, true); } else folders.set('', { rev: '', items: [], cut: false });
+    if (dir !== root) { expanded.delete(dir); if (e.code !== 'missing') toast(e.message, true); } else folders.set(root, { rev: '', items: [], cut: false });
   }
 }
 const keep = () => { remember('expanded', [...expanded].slice(-300)); onChange(); };
@@ -35,9 +35,9 @@ function layout() {
       if (it.d && expanded.has(path)) add(path, depth + 1);
     }
   };
-  add('', 0);
+  add(root, 0);
   $('tree').querySelector<HTMLElement>('.space')!.style.height = rows.length * ROW + 'px';
-  $('treeEmpty').hidden = rows.length > 0 || !folders.has('');
+  $('treeEmpty').hidden = rows.length > 0 || !folders.has(root);
   paint();
 }
 function paint() {
@@ -64,14 +64,15 @@ function select(path: string) {
 async function toggle(path: string, open = !expanded.has(path)) {
   if (open) { expanded.add(path); if (!folders.has(path)) await load(path); } else {
     expanded.delete(path);
-    for (const p of [...folders.keys()]) if (p && inside(p, path)) folders.delete(p); // закрытые папки не отслеживаются
+    for (const p of [...folders.keys()]) if (p !== root && inside(p, path)) folders.delete(p); // закрытые папки не отслеживаются
   }
   layout(); keep();
 }
 /** Раскрывает папки до файла и показывает его. */
 export async function revealPath(path: string) {
-  const parts = dirOf(path).split('/').filter(Boolean);
-  let dir = '';
+  if (root && !inside(path, root)) return; // файл не из этого проекта
+  const parts = dirOf(path).slice(root.length).split('/').filter(Boolean);
+  let dir = root;
   for (const p of parts) { dir = join(dir, p); expanded.add(dir); if (!folders.has(dir)) await load(dir); }
   layout(); select(path); keep();
 }
@@ -92,7 +93,7 @@ async function restore() { // папки, которые должны быть �
 export const refresh = async (dir: string) => { if (folders.has(dir)) await load(dir); layout(); onChange(); };
 
 /* ---------- действия ---------- */
-const target = (r?: Row) => (!r ? '' : r.dir ? r.path : dirOf(r.path));
+const target = (r?: Row) => (!r ? root : r.dir ? r.path : dirOf(r.path));
 const where = (dir: string) => (dir ? t('inFolder', { p: dir }) : t('home'));
 async function attempt(run: () => Promise<void>) { try { await run(); } catch (e) { if (e instanceof ApiError) toast(e.message, true); else throw e; } }
 
@@ -155,7 +156,11 @@ export const moreMenu = (at: HTMLElement) => { const b = at.getBoundingClientRec
 let uploadDir = '';
 export function pick(dir = target(rowOf(cursor))) { uploadDir = dir; $<HTMLInputElement>('uploadInput').click(); }
 
-export async function start(changed: () => void, searchIn: (dir: string) => void) {
+/** Показывает только папку проекта. */
+export async function setRoot(dir: string) { root = dir; cursor = ''; folders.clear(); $('tree').scrollTop = 0; await load(root); await restore(); onChange(); }
+
+export async function start(changed: () => void, searchIn: (dir: string) => void, dir: string) {
+  root = dir;
   onChange = changed; onSearch = searchIn;
   const box = $('tree');
   box.append(el('div', { class: 'space' }), el('div', { class: 'rows' }));
@@ -185,5 +190,5 @@ export async function start(changed: () => void, searchIn: (dir: string) => void
   const input = $<HTMLInputElement>('uploadInput');
   input.addEventListener('change', () => { const files = [...input.files ?? []]; input.value = ''; void upload(files, uploadDir); });
   docs.on('open', (d) => { if (d) { cursor = d.path; if (rowOf(d.path)) select(d.path); else paint(); } else paint(); });
-  await load(''); await restore();
+  await load(root); await restore();
 }

@@ -79,6 +79,7 @@ R.models = async () => {
         <label class="field"><span>API-ключ</span><input name="apiKey" type="password" placeholder="${esc(m.apiKey)} — оставьте пустым, чтобы не менять"></label></div>
         <div class="grid g2" style="gap:0 14px"><label class="field"><span>Прямой протокол для API <i class="opt">— необязательно</i></span><select class="core-input" name="native"><option value="">Нет — переводить из OpenAI-формата</option><option value="anthropic"${m.native === 'anthropic' ? ' selected' : ''}>Anthropic Messages — для Claude Code</option><option value="responses"${m.native === 'responses' ? ' selected' : ''}>OpenAI Responses — для Codex</option></select><small>Если провайдер сам понимает этот протокол, запросы идут без перевода: работают кэш промпта и размышления</small></label>
         <label class="field"><span>URL прямого протокола</span><input name="nativeUrl" value="${esc(m.nativeUrl || '')}" placeholder="https://api.anthropic.com"><small>Пусто — тот же, что «URL API»</small></label></div>
+        <label class="field"><span>Окно контекста, токенов <i class="opt">— необязательно</i></span><input class="core-input" name="ctx" type="number" min="4000" step="1000" inputmode="numeric" data-ctx value="${esc(String(m.ctx || ''))}" placeholder="128000"><small>Сколько текста модель удерживает за раз. Нужно для длинных разговоров в /ide</small></label>
         <label class="field"><span>Размышления в чате <i class="opt">— необязательно</i></span><select class="core-input" name="think"><option value="">Авто — без параметра до ручного выбора</option><option value="thinking"${m.think === 'thinking' ? ' selected' : ''}>thinking — Claude через LiteLLM, new-api и похожие прокси</option><option value="reasoning"${m.think === 'reasoning' ? ' selected' : ''}>reasoning — OpenRouter</option><option value="effort"${m.think === 'effort' ? ' selected' : ''}>reasoning_effort — OpenAI o-серия, Gemini, Grok</option></select><small>При ручном выборе в режиме «Авто» проверяется reasoning_effort. Для thinking и reasoning меняется бюджет токенов. При отказе повторяем без параметра.</small></label>
         ${pickerAdmin.form(m)}
         <div class="field mprompt"><span>Системный промт <i class="opt">— необязательно</i></span><textarea name="prompt" rows="4"  placeholder="Например: Ты — опытный юрист. Отвечай кратко, ссылайся на статьи закона.">${esc(m.prompt)}</textarea>
@@ -99,6 +100,7 @@ R.models = async () => {
         <div class="field mprompt"><span>Системный промт <i class="opt">— необязательно</i></span><textarea name="prompt" rows="4"  placeholder="Например: Ты — опытный юрист. Отвечай кратко, ссылайся на статьи закона."></textarea>
         <div class="pm-row"><label class="radio"><input type="radio" name="promptMode" value="add" checked> Добавить к стандартному промту Premier</label><label class="radio"><input type="radio" name="promptMode" value="replace"> Заменить полностью</label><span class="pm-len" data-plen></span></div>
         <small>Пользователи промт не видят. «Добавить» — сохраняются правила Premier (Markdown, сайты, инструменты) и ваши инструкции важнее их.</small></div>
+        <label class="field"><span>Окно контекста, токенов <i class="opt">— необязательно</i></span><input class="core-input" name="ctx" type="number" min="4000" step="1000" inputmode="numeric" data-ctx placeholder="128000"><small>Сколько текста модель удерживает за раз. Нужно для длинных разговоров в /ide</small></label>
         <label class="field"><span>Размышления в чате <i class="opt">— необязательно</i></span><select class="core-input" name="think"><option value="">Авто — без параметра до ручного выбора</option><option value="thinking">thinking — Claude через LiteLLM, new-api и похожие прокси</option><option value="reasoning">reasoning — OpenRouter</option><option value="effort">reasoning_effort — OpenAI o-серия, Gemini, Grok</option></select><small>При ручном выборе в режиме «Авто» проверяется reasoning_effort. Для thinking и reasoning меняется бюджет токенов. При отказе повторяем без параметра.</small></label>
         ${pickerAdmin.form({})}
         <label class="check"><input type="checkbox" name="vision"> Модель понимает картинки</label>
@@ -227,11 +229,11 @@ function renderImp() {
   $('impAdd').textContent = `Добавить выбранные (${n})`;
   const q = $('impQ'); q.oninput = () => { IMP.q = q.value; const pos = q.selectionStart; renderImp(); const nq = $('impQ'); nq.focus(); nq.setSelectionRange(pos, pos); };
   $('impFl').onchange = () => { IMP.f = $('impFl').value; renderImp(); };
-  $('impAll').onclick = () => { for (const x of impVisible().slice(0, 400)) if (!x.added && !IMP.sel.has(x.id)) IMP.sel.set(x.id, { name: x.name, vision: x.vision }); renderImp(); };
+  $('impAll').onclick = () => { for (const x of impVisible().slice(0, 400)) if (!x.added && !IMP.sel.has(x.id)) IMP.sel.set(x.id, { name: x.name, vision: x.vision, ctx: x.ctx }); renderImp(); };
   $('impNone').onclick = () => { IMP.sel.clear(); renderImp(); };
   $('impRes').querySelectorAll('.imp-row').forEach((r) => {
     const id = r.dataset.iid, x = IMP.list.find((y) => y.id === id);
-    r.querySelector('input[type=checkbox]').onchange = (e) => { e.target.checked ? IMP.sel.set(id, { name: x.name, vision: x.vision }) : IMP.sel.delete(id); renderImp(); };
+    r.querySelector('input[type=checkbox]').onchange = (e) => { e.target.checked ? IMP.sel.set(id, { name: x.name, vision: x.vision, ctx: x.ctx }) : IMP.sel.delete(id); renderImp(); };
     const nm = r.querySelector('.imp-name'); if (nm) nm.oninput = () => { IMP.sel.get(id).name = nm.value; r.querySelector('.pml').dataset.logo=PremierLogos.resolve({modelId:id,name:nm.value}); };
   });
 }
@@ -249,7 +251,7 @@ function initImport() {
     if (d.plans?.length === 0) return say('impAddMsg', 'Выберите хотя бы один тариф', 'err');
     if (!$('impW').reportValidity()) return;
     $('impAdd').disabled = true;
-    try { const j = await post('/api/admin/models/bulk', { ...IMP.src, ...d, models: [...IMP.sel].map(([modelId, v]) => ({ modelId, name: v.name.trim() || modelId, vision: v.vision })) });
+    try { const j = await post('/api/admin/models/bulk', { ...IMP.src, ...d, models: [...IMP.sel].map(([modelId, v]) => ({ modelId, name: v.name.trim() || modelId, vision: v.vision, ctx: v.ctx })) });
       toast(`Добавлено моделей: ${j.added}${j.skipped ? `, пропущено (уже были): ${j.skipped}` : ''}`); IMP.sel.clear(); await R.models(); }
     catch (err) { fail('impAddMsg')(err); $('impAdd').disabled = false; }
   };

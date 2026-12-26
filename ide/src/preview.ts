@@ -13,6 +13,8 @@ const frame = () => $<HTMLIFrameElement>('frame');
 const note = (text: string) => { $('previewNote').textContent = text; $('previewNote').hidden = !text; frame().hidden = !!text; };
 
 /* ---------- страница без сервера ---------- */
+// Страница изолирована от Premier, и браузер не даёт ей localStorage: скрипт с ним падал бы на первой строке. Вместо него — память до перезагрузки.
+const STORAGE = `try{localStorage}catch{for(const n of ['localStorage','sessionStorage']){const m=new Map();Object.defineProperty(window,n,{configurable:true,value:{getItem:k=>m.get(String(k))??null,setItem:(k,v)=>{m.set(String(k),String(v))},removeItem:k=>{m.delete(String(k))},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}}`;
 const cache = new Map<string, { at: number; data: Promise<ArrayBuffer> }>();
 function bytes(path: string) {
   let c = cache.get(path);
@@ -61,7 +63,7 @@ async function assemble(path: string): Promise<string> {
   for (const i of d.querySelectorAll('img[src],source[src]')) { const p = resolve(i.getAttribute('src')!, path); if (p) quiet(dataUrl(p).then((u) => i.setAttribute('src', u))); }
   await Promise.all(jobs);
   const helper = d.createElement('script');
-  helper.textContent = `addEventListener('load',()=>scrollTo(0,${Math.round(scrollY)}));addEventListener('scroll',()=>parent.postMessage({y:scrollY},'*'),{passive:true});`
+  helper.textContent = STORAGE + `addEventListener('load',()=>scrollTo(0,${Math.round(scrollY)}));addEventListener('scroll',()=>parent.postMessage({y:scrollY},'*'),{passive:true});`
     + `document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]'),h=a&&a.getAttribute('href');if(h&&!/^([a-z][a-z\\d+.-]*:|\\/\\/|#)/i.test(h)){e.preventDefault();parent.postMessage({open:h},'*')}});`;
   d.head.prepend(helper);
   return (d.doctype ? '<!doctype html>' : '') + d.documentElement.outerHTML;
@@ -98,11 +100,11 @@ function options(list: number[]) {
   s.replaceChildren(new Option(t('page'), 'page'), ...all.map((p) => new Option(t('port', { p }), String(p))));
   s.value = String(mode);
 }
-function choose(m: 'page' | number) { mode = m; $('previewOpen').hidden = $('previewAutoBox').hidden = m === 'page'; remember('mode', m); options([]); void (m === 'page' ? showPage() : enter(m)); }
+function choose(m: 'page' | number) { mode = m; $('previewOpen').hidden = $('previewAutoBox').hidden = m === 'page'; remember('view', m); options([]); void (m === 'page' ? showPage() : enter(m)); }
 
 const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 async function project(): Promise<{ dir: string; cmd: (port: number) => string } | null> {
-  for (let dir = dirOf(docs.active()?.path ?? ''); ; dir = dirOf(dir)) {
+  for (let dir = docs.active() ? dirOf(docs.active()!.path) : root; ; dir = dirOf(dir)) {
     const names = new Set((await get<{ items: { n: string }[] }>(ide('tree', { path: dir }))).items.map((x) => x.n));
     if (names.has('package.json')) {
       let scripts: Record<string, string> = {};
@@ -140,17 +142,28 @@ function refresh() {
   else if (origin && !frame().hidden) frame().src = origin + '/'; // вход уже выполнен, cookie превью действует
   else void enter(mode);
 }
+let root = '';
+/** Папка проекта: её index.html открывается сам, а «Запустить» ищет сервер в ней. */
+export function setRoot(dir: string) { if (dir === root) return; root = dir; page = ''; used.clear(); if (typeof mode === 'number') { mode = 'page'; remember('view', mode); } if (shown) void first().then(refresh); }
+async function first() {
+  if (page || follow()) return;
+  try { if ((await get<{ items: { n: string }[] }>(ide('tree', { path: root }))).items.some((x) => x.n === 'index.html')) { page = join(root, 'index.html'); scrollY = 0; } } catch { /* папки ещё нет */ }
+}
 export function visible(on: boolean) {
   shown = on;
-  if (on) { follow(); choose(mode); }
+  if (on) void first().then(() => { if (shown) choose(mode); });
 }
+/** Модель изменила файлы проекта. */
+export function touched() { cache.clear(); if (shown && (mode === 'page' || auto())) soon(500); }
+const auto = () => $<HTMLInputElement>('previewAuto').checked;
+export function openPort(port: number) { mode = port; remember('view', port); if (shown) choose(port); }
 function follow() { const d = docs.active(); if (d?.kind === 'text' && ['html', 'htm', 'svg'].includes(ext(d.path)) && d.path !== page) { page = d.path; scrollY = 0; return true; } return false; }
 
 export function start(terminal: (cmd: string) => void) {
-  openTerminal = terminal; mode = recall<'page' | number>('mode', 'page');
-  const s = $<HTMLSelectElement>('previewMode'), auto = $<HTMLInputElement>('previewAuto');
-  auto.checked = recall('auto', true);
-  auto.addEventListener('change', () => remember('auto', auto.checked));
+  openTerminal = terminal; mode = recall<'page' | number>('view', 'page');
+  const s = $<HTMLSelectElement>('previewMode'), box = $<HTMLInputElement>('previewAuto');
+  box.checked = recall('auto', true);
+  box.addEventListener('change', () => remember('auto', box.checked));
   s.addEventListener('change', () => choose(s.value === 'page' ? 'page' : Number(s.value)));
   $('previewPorts').addEventListener('click', () => void ports().then((l) => { options(l); if (l.length && mode === 'page') choose(l[0]!); else if (!l.length) toast(t('quickNone')); }).catch((e: Error) => toast(e.message, true)));
   $('previewRun').addEventListener('click', () => void launch());
@@ -160,7 +173,7 @@ export function start(terminal: (cmd: string) => void) {
   });
   docs.on('open', () => { if (shown && follow() && mode === 'page') void showPage(); });
   docs.on('edit', (d) => { if (shown && mode === 'page' && used.has(d.path)) soon(450); });
-  docs.on('saved', () => { if (shown && mode !== 'page' && auto.checked) soon(250); });
+  docs.on('saved', () => { if (shown && mode !== 'page' && auto()) soon(250); });
   addEventListener('message', (e: MessageEvent<{ y?: unknown; open?: unknown }>) => {
     if (e.source !== frame().contentWindow || mode !== 'page' || !e.data) return;
     if (typeof e.data.y === 'number') scrollY = e.data.y;

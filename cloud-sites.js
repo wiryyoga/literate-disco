@@ -11,7 +11,7 @@ const fsp = fs.promises;
 const MAX_BYTES = 25 * 1048576, MAX_FILES = 2000, MAX_SITES = 20;
 // пределы обхода папки при публикации (CLD-17): записей всего (вместе с пропускаемыми), вложенность, время
 const SCAN_MAX = 20000, DEPTH_MAX = 30, SCAN_MS = 20000;
-const SKIP = new Set(['node_modules', '__pycache__']);
+const SKIP = new Set(['node_modules', '__pycache__', 'PREMIER.md', 'AGENTS.md', 'CLAUDE.md']); // инструкции для модели — не часть сайта
 const mbs = (n) => (n / 1048576).toFixed(1).replace(/\.0$/, '') + ' МБ';
 
 const TOOL = { type: 'function', function: { name: 'computer_publish', description: 'Опубликовать папку с готовым сайтом из облачного компьютера по постоянной ссылке, которую можно отправить кому угодно (работает и когда компьютер спит). Нужен index.html в папке; скрытые файлы и node_modules не публикуются. Повторная публикация той же папки обновляет сайт по той же ссылке. Пользователь подтверждает.', parameters: { type: 'object', properties: { path: { type: 'string', description: 'Папка сайта, например ~/landing или ~/app/dist' } }, required: ['path'] } } };

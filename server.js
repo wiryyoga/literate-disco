@@ -404,7 +404,7 @@ const defModel = () => loadSettings().defaultModel || '';
 const publicModel = (m) => ({ id: m.id, logo: modelLogos.resolve(m), ...modelCard.settings(m), ...(weeklyLimits ? publicPricing(m) : {}), ...(cost.live?{metered:true}:{free:(weeklyLimits ? messageCost(m) : weightOf(m))===0}), name: m.name, vision: !!m.vision, plans: bill.modelPlans(m), ...(!cost.live && restricted(m) ? { ultra: true } : {}), def: m.id === defModel() });
 const cleanPlans = (a) => Array.isArray(a) ? [...new Set(a.map(String))].filter((id) => bill.cfg().plans.some((p) => p.id === id)) : null;
 const setDef = (id) => { const st = loadSettings(); st.defaultModel = id; saveSettings(st); };
-const adminModel = (m) => ({ metered:cost.live, ...(weeklyLimits ? adminPricing(m) : {}), card: modelCard.profile(m.card) || {}, ...(cost.live?{}:{legacyRestricted: restricted(m)}), id: m.id, slug: m.slug, native: m.native || '', nativeUrl: m.nativeUrl || '', think: m.think || '', agent: devApi ? devApi.agent.status(m) : null, name: m.name, modelId: m.modelId, baseUrl: m.baseUrl, apiKey: m.apiKey ? m.apiKey.slice(0, 4) + '••••' + m.apiKey.slice(-4) : '', vision: !!m.vision, plans: bill.modelPlans(m), ...(cost.live?{}:{weight: weightOf(m)}), def: m.id === defModel(), prompt: m.prompt || '', promptMode: m.promptMode === 'replace' ? 'replace' : 'add' });
+const adminModel = (m) => ({ metered:cost.live, ...(weeklyLimits ? adminPricing(m) : {}), card: modelCard.profile(m.card) || {}, ...(cost.live?{}:{legacyRestricted: restricted(m)}), id: m.id, slug: m.slug, native: m.native || '', nativeUrl: m.nativeUrl || '', think: m.think || '', ctx: m.ctx || '', agent: devApi ? devApi.agent.status(m) : null, name: m.name, modelId: m.modelId, baseUrl: m.baseUrl, apiKey: m.apiKey ? m.apiKey.slice(0, 4) + '••••' + m.apiKey.slice(-4) : '', vision: !!m.vision, plans: bill.modelPlans(m), ...(cost.live?{}:{weight: weightOf(m)}), def: m.id === defModel(), prompt: m.prompt || '', promptMode: m.promptMode === 'replace' ? 'replace' : 'add' });
 
 // файл облачного компьютера (cloud.openFile): целиком или частью (Range), скачиванием или для показа в странице
 // Что дочитывает клиент с позиции from. cut — номер строки с ошибкой переполнения буфера: строки после неё не хранились,
@@ -715,7 +715,8 @@ if (process.env.AGENT_CHECK !== 'off') {
 }
 const publications = createPublicationServer({ dir: SITES_DIR, users: store.users, bill, wmOn: () => loadSettings().watermark !== false });
 const cloudSites = require('./cloud-sites').createCloudSites({ dir: SITES_DIR, cloud, store });
-const ide = require('./ide').createIde({ cloud, cloudPreview, json, currentUser, quotaMB: cloudQuotaMB, planOf: (u) => bill.planOf(u), accountGuard, languageHeaders, publicUser, monitor }); // /ide — среда разработки
+const threads = require('./chat-thread').create({ db: store.db, tx: store.tx, chats: store.chats, openFile: cloud.openFile, relOf: cloud.relOf }); // память разговора и правки файлов в /ide
+const ide = require('./ide').createIde({ threads, readBody, cloud, cloudPreview, json, currentUser, quotaMB: cloudQuotaMB, planOf: (u) => bill.planOf(u), accountGuard, languageHeaders, publicUser, monitor }); // /ide — среда разработки
 // публикация папки из облачного компьютера — те же лимиты, что у публикации из чата
 async function cloudPublish(u, ip, src, signal) {
   if (PUBLISH_OFF) throw Object.assign(new Error('Публикация отключена'), { status: 403 });
@@ -1196,6 +1197,7 @@ async function handleApi(req, res, url) {
       const item = { id: crypto.randomBytes(6).toString('hex'), name: b.name.trim(), modelId: b.modelId.trim(), baseUrl: b.baseUrl.trim(), apiKey: b.apiKey.trim(), vision: b.vision === true || b.vision === 'on', plans: cleanPlans(b.plans) || bill.cfg().plans.map((p) => p.id), ...price, ...cleanPrompt(b) };
       if ('think' in b && !reasoning.MODES.includes(b.think)) return json(res,400,{error:'Неизвестный режим размышлений'});
       if (b.think) item.think=b.think;
+      if (Number(b.ctx) >= 4000) item.ctx=Math.min(1e7,Math.round(Number(b.ctx)));
       if ('card' in b && !(item.card=modelCard.profile(b.card))) return json(res,400,{error:'Проверьте логотип, оценки и уровни глубины'});
       list.push(item); saveModels(list); if (b.def || list.length === 1) setDef(item.id); !cost.live&&setTimeout(() => devApi.agent.run(), 2000); return json(res, 200, adminModel(item));
     }
@@ -1222,7 +1224,7 @@ async function handleApi(req, res, url) {
       for (const x of (Array.isArray(b.models) ? b.models : []).slice(0, 300)) {
         const modelId = String(x.modelId || '').trim().slice(0, 200); if (!modelId) continue;
         // дубликаты разрешены: одна модель провайдера может быть добавлена несколько раз (другое название, тарифы, цена)
-        list.push({ id: crypto.randomBytes(6).toString('hex'), name: String(x.name || modelId).trim().slice(0, 60) || modelId, modelId, baseUrl: src.baseUrl, apiKey: src.apiKey, vision: !!x.vision, plans: [...plans], ...price, ...cleanPrompt(b) }); added++;
+        list.push({ id: crypto.randomBytes(6).toString('hex'), name: String(x.name || modelId).trim().slice(0, 60) || modelId, modelId, baseUrl: src.baseUrl, apiKey: src.apiKey, vision: !!x.vision, ...(Number(x.ctx) >= 4000 ? { ctx: Math.min(1e7, Math.round(Number(x.ctx))) } : {}), plans: [...plans], ...price, ...cleanPrompt(b) }); added++;
       }
       saveModels(list); if (!defModel() && list.length) setDef(list[0].id);
       return json(res, 200, { added, skipped });
@@ -1257,6 +1259,7 @@ async function handleApi(req, res, url) {
       if ('prompt' in b || 'promptMode' in b) { const cp = cleanPrompt({ prompt: 'prompt' in b ? b.prompt : it.prompt, promptMode: b.promptMode || it.promptMode }); delete it.prompt; delete it.promptMode; Object.assign(it, cp); }
       if ('native' in b) { if (!['', 'anthropic', 'responses'].includes(b.native)) return json(res, 400, { error: 'Неизвестный протокол' }); if (b.native) it.native = b.native; else delete it.native; }
       if ('think' in b) { if (!reasoning.MODES.includes(b.think)) return json(res, 400, { error: 'Неизвестный режим размышлений' }); if (b.think) it.think = b.think; else delete it.think; }
+      if ('ctx' in b) { if (Number(b.ctx) >= 4000) it.ctx = Math.min(1e7, Math.round(Number(b.ctx))); else delete it.ctx; }
       if ('nativeUrl' in b) { const u = String(b.nativeUrl || '').trim(); if (u) { try { if (!/^https?:$/.test(new URL(u).protocol)) throw 0; } catch { return json(res, 400, { error: 'Некорректный URL прямого протокола' }); } it.nativeUrl = u.slice(0, 300); } else delete it.nativeUrl; }
       if (b.def === true) setDef(it.id);
       saveModels(list); !cost.live&&setTimeout(() => devApi.agent.run(), 2000); return json(res, 200, adminModel(it));
@@ -1746,10 +1749,11 @@ async function dispatchChat(req,res,ip,rt=null){
     if (weeklyLimits && b.quotedCost != null && b.quotedCost !== messageCost(model, effort))
       return json(res, 412, { code: 'price_changed', error: 'Цена запроса изменилась. Проверьте новую цену и повторите отправку. Сообщения не списаны.' });
     const okPart = (pt) => (pt?.type === 'text' && typeof pt.text === 'string') || (pt?.type === 'image_url' && typeof pt.image_url?.url === 'string' && pt.image_url.url.startsWith('data:image/'));
-    const messages = (Array.isArray(b.messages) ? b.messages : [])
+    const thr = rt || Object.hasOwn(b,'continueFrom') ? null : threads.open(viewerOf()?.id, b, _gid); // разговор из приложения /ide: полная память (chat-thread.js)
+    const given = (Array.isArray(b.messages) ? b.messages : [])
       .filter((x) => (x.role === 'user' || x.role === 'assistant') && ((typeof x.content === 'string' && x.content) || (Array.isArray(x.content) && x.content.length && x.content.every(okPart))))
-      .slice(-40)
-      .map((x) => {
+      .slice(thr ? -threads.MESSAGES_MAX : -40);
+    const messages = given.map((x) => {
         if (typeof x.content === 'string' || model.vision) return { role: x.role, content: x.content };
         const text = x.content.filter((pt) => pt.type === 'text').map((pt) => pt.text).join('\n');
         return { role: x.role, content: text + (imager.ready(loadSettings()) ? '\n[пользователь приложил картинку — ты её не видишь, но если он просит её изменить или нарисовать на её основе, вызови generate_image с use_attached: true]' : '\n[пользователь приложил картинку, но эта модель не умеет их смотреть]') };
@@ -1758,12 +1762,14 @@ async function dispatchChat(req,res,ip,rt=null){
     const system = systemFor(model) + (instructions ? '\n\nИнструкции проекта от пользователя (следуй им' + (model.prompt ? ', если они не противоречат инструкциям модели выше' : '') + '):\n' + instructions : '') + projectKnowledge(b.knowledge);
     if (!messages.length) return json(res, 400, { error: 'Пустой запрос' });
     trimOldImages(messages, CHAT_KEEP_IMAGES);
+    if (thr) messages.forEach((x, i) => thr.tag(x, given[i].mid));
     let base;
     try { base = artifactState.resolve(b.currentArtifact, Array.isArray(b.messages) ? b.messages : []); }
     catch (e) { return json(res, 400, { error: e.message, code: 'artifact_context' }); }
     let task = standard?chatPolicy.taskOf(messages, base):{intent:'chat',mode:null,needsBase:false};
     // patch: recognized base + no new-site request => point-edit mode (was: create-from-scratch for complaint-style follow-ups)
     if (standard && base && !task.needsBase && task.mode === null && task.intent !== 'image') task = { ...task, intent: 'artifact', mode: 'edit', needsBase: false };
+    if (thr) task = { intent: 'chat', mode: null, needsBase: false }; // в приложении сайты и игры — файлы проекта, а не код в чате
     // Файлы на компьютере/в папке обрабатывает соответствующий помощник, не JSON edits.
     const folderActive = b.folder && typeof b.folder === 'object' && typeof b.folder.name === 'string';
     const selected = toolModes.choose(b,messages,folderActive);
@@ -2048,6 +2054,7 @@ async function dispatchChat(req,res,ip,rt=null){
     };
     const finishTrace = () => {
       stopWaiting();
+      if (thr) { try { thr.save(convo); if (thr.ready) out({ ctx: thr.meter([...convo, { role: 'assistant', content: thr.last || '' }]) }); } catch (e) { monitor.error('chat.thread', e); } }
       const summary = { ...trace, ms: Date.now() - trace.started };
       delete summary.started;
       summary.commands=commandHistory.summary();
@@ -2078,8 +2085,9 @@ async function dispatchChat(req,res,ip,rt=null){
       .filter(t=>!rt||/^computer_(list|read|mkdir|write|edit|run)$/.test(t.function.name))
       .filter(t=>standard || (runMode==='assistant'&&['web_search','fetch_page','view_page'].includes(t.function.name)))
       .filter(t=>!prior || continuation.allowed(t.function.name,useCloud && !fold,prior.full))
-      .filter((t) => !artifact || chatPolicy.toolAllowed(t.function.name, intent));
-    const withPlanner=timeline&&b.planner===1&&!artifact&&!imgMode&&!!(fold||useAgent||useCloud||useAct||useCode||useWeb)&&tools.some(t=>/^(?:computer_|folder_|browser_|run_python|web_search|fetch_page)/.test(t.function.name));
+      .filter((t) => !artifact || chatPolicy.toolAllowed(t.function.name, intent))
+      .filter((t) => !thr || thr.allows(t.function.name));
+    const withPlanner=timeline&&b.planner===1&&!thr?.plan&&!artifact&&!imgMode&&!!(fold||useAgent||useCloud||useAct||useCode||useWeb)&&tools.some(t=>/^(?:computer_|folder_|browser_|run_python|web_search|fetch_page)/.test(t.function.name));
     if(withPlanner)tools.push(...planEngine.TOOLS);
     const missing = [selected.web && !useWeb && 'поиск в интернете',!prior && b.agent && !useAgent && 'помощник отключён',wantsCloud && !useCloud && 'облачный компьютер', st.code && b.code!==false && !useCode && 'run_python'].filter(Boolean);
     if(missing.length)convo[0].content+='\nНедоступно: '+missing.join(', ')+'. Если мешает задаче, сообщи об ограничении.';
@@ -2093,6 +2101,7 @@ async function dispatchChat(req,res,ip,rt=null){
       (artifact ? editMode ? artifactEdit.EDIT_NOTE : chatPolicy.ARTIFACT_NOTE + '\nРежим создания: выполни новую задачу; предыдущие версии не являются закреплённой основой.' : '');
     convo[0].content += notes + (!fold && !useAgent && !useCloud ? assets.NOTE + (artifact ? gameCheck.NOTE : '') : '');
     if(!standard)convo[0].content=system+'\n\nСегодня: '+today+'. '+(useWeb?WEB_NOTE:'')+'\nРежим: '+(runMode==='chat'?'только текстовый ответ без инструментов.':'помощник, разрешено только чтение доступных веб-источников.')+' Не заявляй о выполненных действиях без подтверждения.';
+    if(thr)convo[0].content+=thr.note(useCloud);
     const runRounds=rt?rt.remaining():AGENT_ROUNDS;
     if(rt)convo[0].content+='\nФоновый режим, до '+runRounds+' обращений к модели вместе с повторами. Используй только переданные инструменты. Не публикуй, не удаляй, не запускай процессы в фоне, не действуй от имени пользователя на внешних сайтах. При необходимости участия пользователя сообщи об этом и остановись. Не повторяй уже выполненные операции. Закончи проверенной частью результата.';
     if(prior)convo[0].content+='\n'+prior.note;
@@ -2123,7 +2132,7 @@ async function dispatchChat(req,res,ip,rt=null){
     const lastRefs = Array.isArray(lastRaw?.content) ? lastRaw.content.filter((x) => x?.type === 'image_url' && /^data:image\//.test(x.image_url?.url || '')).map((x) => x.image_url.url).slice(0, 3) : [];
     const prevA = [...rawMsgs].reverse().find((x) => x?.role === 'assistant');
     const prevImage = /^\(Журнал Premier[^)]*нарисованы картинки/.test(media.plain(lastRaw?.content));
-    let want = prior || fold || useAgent ? null : chatPolicy.mediaWant(lastText, { refs: lastRefs.length, prevImage }, intent);
+    let want = prior || fold || useAgent || thr ? null : chatPolicy.mediaWant(lastText, { refs: lastRefs.length, prevImage }, intent);
     // Режим «Картинка»: уточнение сразу после нарисованной картинки — снова картинка, даже без глагола «нарисуй».
     if (!prior && imgMode && useImg && !want && prevImage) want = 'image';
     if (want === 'image' && useImg) {
@@ -2149,11 +2158,28 @@ async function dispatchChat(req,res,ip,rt=null){
     }
 
     try {
+      // Сжатие — отдельный запрос к модели и оплачивается как шаг с инструментами
+      const digest = async (messages) => {
+        if (!thr.only && !thr.paid && !bill.chargeRound(user, ch)) throw new Error(ch.shortage?.error || 'дневной лимит исчерпан');
+        thr.paid = true; // одно сжатие — одно сообщение, сколько бы частей ни понадобилось
+        const r = await requestModel({ model: model.modelId, messages, stream: true, max_tokens: Math.min(maxTok || 16000, 16000) }, true);
+        if (!r.ok) { stopWaiting(); throw new Error(await upstreamError(r, model)); }
+        let text = ''; for await (const j of pricedStream(r)) text += reasoning.text(j.choices?.[0]?.delta) || '';
+        stopWaiting(); return text;
+      };
+      if (thr) {
+        thr.setup(model, toolsOK ? tools : [], maxTok);
+        const turns = await thr.prepare(convo, digest, out);
+        if (thr.only) {
+          full = turns ? 'Ранняя часть разговора сжата в сводку.' : 'Сжимать пока нечего: разговор короткий.'; if (!turns) trace.outcome = 'needs_clarification';
+          out({ t: full }); settleUp(); finishTrace(); out({ bill: bill.summary(user) }); genEnd(); return res.end();
+        }
+      }
       const ctrl=gen&&b.control===1&&standard&&!artifact&&!imgMode&&!prior&&toolsOK ? agentControl.session(ac.signal,out,()=>{killed=true;ac.abort();}):null;
       if(ctrl){gen.control=ctrl;out({control:{rev:0,phase:'running',taskId}});}
       const agentic = !!(fold || useAgent || useCloud); // работа с компьютером или папкой: длинная цепочка шагов
       const ROUNDS = agentic ? runRounds : artifact ? 5 : useAct ? BROWSER_ROUNDS : 9; // Поиск, лицензия, GLB и завершение; HTML-задача не должна уходить в долгую цепочку инструментов.
-      const loopFrom = convo.length; // всё, что дальше, добавляет цепочка инструментов — старые шаги сокращаются (chat-context.js)
+      let loopFrom = convo.length; // всё, что дальше, добавляет цепочка инструментов — старые шаги сокращаются (chat-context.js)
       let lastShot = null; // последний снимок интерактивного браузера в переписке — предыдущие убираются
       let readWeb = false; // модель получила текст из интернета — авто-режим помощника в этом ответе отключается
       let acts = 0, lastStep = false; const loopAt = Date.now(); // CLD-20
@@ -2246,7 +2272,7 @@ async function dispatchChat(req,res,ip,rt=null){
           convo.push({ role: 'user', content: STEPS_NOTE }); more = true; lastStep = true;if(rt&&!spent)rt.finalStep=true;
           out({ s: 'limit', q: round === ROUNDS - 1 ? String(ROUNDS) : spent });
         }
-        if (agentic && round > 0) { const cutChars = chatContext.shrink(convo, loopFrom); if (cutChars) trace.shrunk = (trace.shrunk || 0) + cutChars; }
+        if (agentic && round > 0) { const cutChars = chatContext.shrink(convo, loopFrom, thr?.stepBudget()); if (cutChars) trace.shrunk = (trace.shrunk || 0) + cutChars; }
         if(rt){const n=runtimeEngine.compact(convo,loopFrom,rt.plan);if(n)trace.shrunk=(trace.shrunk||0)+n;}
         if(ctrl?.changed&&!lastStep&&toolsOK)ctrl.deliver(convo);
         const body = { model: model.modelId, messages: convo, stream: true };
@@ -2255,12 +2281,15 @@ async function dispatchChat(req,res,ip,rt=null){
           tools.push(...browserSession.AI.EXTRA.filter(t=>model.vision||t.function.name!=='browser_screenshot'));
         }
         if (toolsOK && round < ROUNDS - 1 && !lastStep && (!rt||rt.remaining()>1)) body.tools = projectQA&&(qaRuns>=4||qaDuplicates>=2)?tools.filter(t=>t.function.name!=='project_check'):tools;
+        if (thr) { thr.sent = thr.size(convo); if (round) out({ ctx: thr.meter(convo) }); }
         const r = await requestModel(body, true);
         if (!r.ok) {
           stopWaiting();
+          if (thr && await thr.overflow(r, convo, digest, out)) { loopFrom = thr.from; round--; continue; }
           // модель не поддерживает инструменты — ищем сами и подкладываем результаты
           if (body.tools && !fellBack && [400, 422].includes(r.status)) {
             await r.text().catch(() => {}); toolsOK = false; fellBack = true;
+            if (thr) { thr.noTools(convo); loopFrom = thr.from; }
             if (notes) convo[0].content = convo[0].content.replace(notes, mem.on && mem.items.length ? '\n\nЧто ты знаешь о пользователе:\n' + mem.items.map((x) => '- ' + x.text).join('\n') : '');
             if (artifact) convo[0].content += editMode ? artifactEdit.EDIT_NOTE : chatPolicy.ARTIFACT_NOTE;
             if (!useWeb) { round--; continue; }
@@ -2278,6 +2307,7 @@ async function dispatchChat(req,res,ip,rt=null){
         let text = '', gated = false; const calls = [];
         try {
         for await (const j of pricedStream(r)) {
+            if (thr && j.usage) thr.usage(j.usage);
             const delta = j.choices?.[0]?.delta || {}, piece = reasoning.text(delta); // BIZ-24: текст — строкой или массивом частей
             if (j.choices?.[0]?.finish_reason === 'length') cut = true;
             if (piece) {
@@ -2295,8 +2325,9 @@ async function dispatchChat(req,res,ip,rt=null){
               if (tc.function?.arguments) calls[i].args += tc.function.arguments;
             }
         }
-        } catch (e) { if (!editMode && !gated) flush(); throw e; } // поток оборвался: придержанный текст сайтом не стал — он остаётся в чате, отдаём и его
+        } catch (e) { if (thr) thr.last = text; if (!editMode && !gated) flush(); throw e; } // поток оборвался: придержанный текст сайтом не стал — он остаётся в чате, отдаём и его
         stopWaiting();
+        if (thr) thr.last = calls.some(Boolean) ? '' : text; // текст шага с действиями уже войдёт в переписку
         if (gated || !pump(true)) { cut = false; break; }
         const list = calls.filter(Boolean);
         if(rt && !list.length && !lastStep && round+1<ROUNDS && rt.remaining()>0 && text.trim()){
@@ -2496,7 +2527,8 @@ async function dispatchChat(req,res,ip,rt=null){
                 try{return await store.tasks.files.execute(user.id,taskId,n,a,()=>{
                   sig.throwIfAborted();
                   if(n==='computer_run')cloudRuns.set(taskId,run);
-                  return cloud.exec(user.id,quota,n,prior && n==='computer_write'?{...a,createOnly:true}:a,sig);
+                  const act=()=>cloud.exec(user.id,quota,n,prior && n==='computer_write'?{...a,createOnly:true}:a,sig);
+                  return thr?thr.track(trace.tools,n,a,act,out):act();
                 },(rel,move)=>outputs.push(['cloud',rel,move]),fileError);}
                 finally{cloudRuns.delete(taskId);}
               }, prior?null:agScope,commandHistory,round+1); result = info.text;

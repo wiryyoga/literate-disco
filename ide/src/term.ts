@@ -39,7 +39,10 @@ function connect(s: Session) {
   };
   ws.onclose = () => { if (s.ws !== ws) return; s.ws = null; s.term.write(`\r\n\x1b[2m[${t('termClosed')}]\x1b[0m\r\n`); };
 }
+let dir = '';
+export const setDir = (d: string) => { dir = d; };
 export async function create(command = '') {
+  command = [dir && `cd ~/'${dir.replace(/'/g, "'\\''")}'`, command].filter(Boolean).join(' && ');
   if (all.length >= MAX) { toast(t('termMax'), true); return; }
   try { await library(); } catch (e) { toast((e as Error).message, true); return; }
   if (all.length >= MAX) return;

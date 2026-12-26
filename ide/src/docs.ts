@@ -80,7 +80,7 @@ const common: Extension = [
   lineNumbers(), foldGutter(), highlightActiveLineGutter(), highlightSpecialChars(), history(), drawSelection(), dropCursor(), EditorState.allowMultipleSelections.of(true), indentOnInput(),
   syntaxHighlighting(colors), bracketMatching(), closeBrackets(), autocompletion(), rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(), search({ top: true }),
   keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab]),
-  EditorState.phrases.of(editorPhrases), EditorView.contentAttributes.of({ 'aria-label': t('code'), spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
+  EditorState.phrases.of(editorPhrases), EditorView.contentAttributes.of({ 'aria-label': t('codeWord'), spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
   EditorView.updateListener.of((u) => {
     if (!current) return;
     if (u.docChanged && !u.transactions.some((tr) => tr.annotation(External))) changed(current);
@@ -267,6 +267,8 @@ export async function moved(from: string, to: string | null) {
   paint(); layoutChanged();
 }
 /** Перед переименованием правки должны оказаться на диске. */
+/** Сохраняет всё, что ещё не записано: модель читает файлы с диска. */
+export const flushAll = async () => { await Promise.all(docs.filter(isDirty).map(save)); };
 export const flush = async (under: string) => (await Promise.all(docs.filter((d) => inside(d.path, under)).map(save))).every(Boolean);
 
 function paintTabs() {

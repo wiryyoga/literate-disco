@@ -5,7 +5,9 @@ import { t } from './i18n';
 import { $, el, icon } from './ui';
 
 type Hit = [line: number, from: number, len: number, text: string, at: number];
-let ctl: AbortController | null = null, timer = 0, scope = '';
+let ctl: AbortController | null = null, timer = 0, scope = '', root = '';
+/** Поиск идёт по папке проекта. */
+export const setRoot = (dir: string) => { root = dir; setScope(dir); };
 
 function fileBlock(path: string, hits: Hit[]) {
   const list = hits.map(([line, from, len, text, at]) => el('button', { type: 'button', class: 'hit', onclick: () => void docs.open(path, { line, from, len }) },
@@ -39,7 +41,7 @@ async function run() {
 export function setScope(dir: string) {
   scope = dir;
   const s = $('searchScope'); s.hidden = !dir;
-  s.replaceChildren(el('span', {}, t('scope', { p: dir })), el('button', { type: 'button', class: 'link', onclick: () => setScope('') }, t('scopeOff')));
+  s.replaceChildren(el('span', {}, t('scope', { p: dir })), el('button', { type: 'button', class: 'link', onclick: () => setScope(root) }, t('scopeOff')));
   void run();
 }
 
@@ -79,7 +81,7 @@ export async function quickOpen() {
   d.addEventListener('close', () => d.remove());
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   document.body.append(d); d.showModal(); draw();
-  try { paths = (await (await send(ide('paths'))).text()).split('\n').filter(Boolean); draw(); } catch (e) { list.textContent = (e as Error).message; }
+  try { paths = (await (await send(ide('paths', { base: root }))).text()).split('\n').filter(Boolean); draw(); } catch (e) { list.textContent = (e as Error).message; }
 }
 
 export function start() {

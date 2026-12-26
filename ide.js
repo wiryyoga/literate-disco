@@ -19,7 +19,7 @@ const ROUTES = {
 };
 const POLLS_MAX = 12; // ожиданий изменений на пользователя: по одному на вкладку IDE
 
-function createIde({ cloud, cloudPreview, json, currentUser, quotaMB, planOf, accountGuard, languageHeaders, publicUser, monitor }) {
+function createIde({ threads, readBody, cloud, cloudPreview, json, currentUser, quotaMB, planOf, accountGuard, languageHeaders, publicUser, monitor }) {
   /* ---------- процесс, работающий с файлами ---------- */
   let helper = null, failedAt = 0;
   const agent = new http.Agent({ keepAlive: true, maxFreeSockets: 16 });
@@ -83,8 +83,40 @@ function createIde({ cloud, cloudPreview, json, currentUser, quotaMB, planOf, ac
     });
   }
 
+  /* ---------- разговоры и правки (chat-thread.js) ---------- */
+  async function talk(req, res, url, p, m, u) {
+    const q = (k) => String(url.searchParams.get(k) || '');
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (p === '/api/ide/chats' && m === 'GET') return json(res, 200, q('q').trim() ? { ids: threads.find(u.id, q('q').trim().slice(0, 200)) } : { chats: threads.chats(u.id) });
+    if (p === '/api/ide/chat' && m === 'GET') { const c = threads.chat(u.id, q('id')); return json(res, c ? 200 : 404, c || { code: 'missing' }); }
+    if (p === '/api/ide/chat' && (m === 'PUT' || m === 'DELETE')) {
+      if (req.headers['x-premier-owner'] !== encodeURIComponent(u.id)) return json(res, 403, { code: 'owner' });
+      if (m === 'DELETE') { threads.drop(u.id, q('id')); return json(res, 200, { ok: true }); }
+      const b = await readBody(req, 9e6), d = b?.data;
+      if (!d || typeof d !== 'object' || typeof d.id !== 'string' || !/^[\w-]{1,64}$/.test(d.id) || !Array.isArray(d.msgs)) return json(res, 400, { code: 'body' });
+      const w = threads.put(u.id, Math.max(0, Number(b.base) || 0), d);
+      return w ? json(res, 200, w) : json(res, 409, { code: 'conflict', ...threads.chat(u.id, d.id) });
+    }
+    if (p === '/api/ide/edits' && m === 'GET') return json(res, 200, { edits: threads.list(u.id, q('cid')) });
+    if (p === '/api/ide/edit' && m === 'GET') { const c = threads.change(u.id, Number(q('id')) || 0); return json(res, c ? 200 : 404, c || { code: 'missing' }); }
+    if (p === '/api/ide/undo' && m === 'POST') {
+      if (req.headers['x-premier-owner'] !== encodeURIComponent(u.id)) return json(res, 403, { code: 'owner' });
+      const quota = quotaMB(u); if (!(quota > 0)) return json(res, 403, { code: 'plan' });
+      if (undoing.has(u.id)) return json(res, 429, { code: 'busy' });
+      undoing.add(u.id);
+      try {
+        const b = await readBody(req, 1e4), signal = AbortSignal.timeout(120000);
+        return json(res, 200, await threads.undo(u.id, { cid: b.cid, mid: b.mid, id: Number(b.id) || 0 }, async (name, args) => /^Готово/.test((await cloud.exec(u.id, quota, name, args, signal)).text || '')));
+      } catch (e) { return json(res, e.status || 502, { code: e.code === 'plan' || e.code === 'disk' ? e.code : 'helper' }); }
+      finally { undoing.delete(u.id); }
+    }
+    return false;
+  }
+  const undoing = new Set(), TALK = /^\/api\/ide\/(?:chats|chat|edits|edit|undo)$/;
+
   async function handle(req, res, url, p, m) {
     const u = currentUser(req); if (!u) return json(res, 401, { error: 'Войдите в аккаунт' });
+    if (TALK.test(p)) { if (await talk(req, res, url, p, m, u) === false) json(res, 404, { code: 'missing' }); return; }
     if (cloud.MODE === 'off') return json(res, 503, { code: 'off' });
     const quota = quotaMB(u);
     if (p === '/api/ide/status' && m === 'GET') {

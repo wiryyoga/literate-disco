@@ -105,6 +105,14 @@ test('процесс файлов перезапускается после сб
   await calm.stop(); assert.equal(calm.sockets(), 0, 'обычная остановка убирает папку сокета');
 });
 
+test('инструкции для модели не публикуются вместе с сайтом', async (t) => {
+  const s = await site(t), at = path.join(s.home('u1'), 'shop'); fs.mkdirSync(at, { recursive: true });
+  fs.writeFileSync(path.join(at, 'index.html'), '<h1>Магазин</h1>'); for (const f of ['PREMIER.md', 'AGENTS.md', 'CLAUDE.md']) fs.writeFileSync(path.join(at, f), 'пароль от стенда');
+  const r = await s.req('POST', '/api/cloud/sites', { token: 'paid', body: { path: '~/shop' } }); assert.equal(r.status, 200, r.text);
+  const url = new URL(r.json.url ?? r.json.path, s.base).pathname.replace(/\/$/, '');
+  for (const f of ['PREMIER.md', 'AGENTS.md', 'CLAUDE.md']) { const x = await s.req('GET', url + '/' + f); assert.ok(!x.text.includes('пароль'), f); }
+});
+
 test('облачный компьютер выключен или процесс не собран — понятный отказ', async (t) => {
   const off = await site(t, { CLOUD_RUNNER: 'off' });
   assert.equal((await off.req('GET', '/api/ide/status', { token: 'paid' })).json.code, 'off');
